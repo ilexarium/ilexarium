@@ -1878,7 +1878,7 @@
     "icon": {
       "action": "Symbol ändern…",
       "title": "Symbol für",
-      "text": "Wähle ein Bild, das Ilexarium für diese App zeigt. Es wird ganz und mittig in ein Quadrat eingepasst.",
+      "text": "Wähle ein Bild, das Ilexarium für diese App zeigt. Es wird ganz und mittig auf eine weiße Kachel gesetzt.",
       "help": "Ein JPEG-, PNG- oder WebP-Bild. Ein Logo mit etwas Rand sieht am besten aus.",
       "choose": "Bild auswählen",
       "preparing": "Bild wird vorbereitet …",

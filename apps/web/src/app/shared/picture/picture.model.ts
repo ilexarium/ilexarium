@@ -15,6 +15,10 @@ export interface SquareOptions {
   fit: 'cover' | 'contain';
   /** WebP and JPEG quality. */
   quality: number;
+  /** A colour behind the picture; none: transparent (white for JPEG, which has no transparency). */
+  background?: string;
+  /** Space kept free on every side, in pixels (`contain` only). */
+  padding?: number;
 }
 
 /** Draws a chosen file as the picture to keep. Tests provide a fake. */

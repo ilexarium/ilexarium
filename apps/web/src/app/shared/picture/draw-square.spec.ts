@@ -91,6 +91,16 @@ describe('drawSquare', () => {
     ]);
   });
 
+  it('keeps the padding free and fills the background, also for WebP', async () => {
+    const { tools, calls } = fakeTools({ width: 800, height: 400 }, ['image/webp']);
+    await drawSquare(new Blob(['logo']), tools, { ...CONTAIN, background: '#ffffff', padding: 24 });
+    expect(calls).toEqual([
+      ['fillRect', 0, 0, 256, 256],
+      ['drawImage', 24, 76, 208, 104],
+      ['toBlob', 'image/webp', 0.9],
+    ]);
+  });
+
   it('fits a tall one in the middle, scaled up when small', async () => {
     const { tools, calls } = fakeTools({ width: 32, height: 64 }, ['image/webp']);
     await drawSquare(new Blob(['logo']), tools, CONTAIN);

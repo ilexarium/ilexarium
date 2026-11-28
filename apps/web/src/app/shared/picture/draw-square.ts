@@ -17,7 +17,7 @@ export function browserPictureTools(document: Document): PictureTools {
 export async function drawSquare(
   file: Blob,
   tools: PictureTools,
-  { size, fit, quality }: SquareOptions,
+  { size, fit, quality, background, padding = 0 }: SquareOptions,
 ): Promise<Blob> {
   const image = await tools.decode(file);
   try {
@@ -26,10 +26,10 @@ export async function drawSquare(
     canvas.height = size;
     const context = canvas.getContext('2d');
     if (!context || image.width === 0 || image.height === 0) throw new Error('Not a picture');
-    const draw = (background?: string) => {
+    const draw = (fill?: string) => {
       context.clearRect(0, 0, size, size);
-      if (background) {
-        context.fillStyle = background;
+      if (fill) {
+        context.fillStyle = fill;
         context.fillRect(0, 0, size, size);
       }
       context.imageSmoothingQuality = 'high';
@@ -39,16 +39,16 @@ export async function drawSquare(
         const y = (image.height - side) / 2;
         context.drawImage(image, x, y, side, side, 0, 0, size, size);
       } else {
-        const scale = size / Math.max(image.width, image.height);
+        const scale = (size - 2 * padding) / Math.max(image.width, image.height);
         const width = image.width * scale;
         const height = image.height * scale;
         context.drawImage(image, (size - width) / 2, (size - height) / 2, width, height);
       }
     };
-    draw();
+    draw(background);
     const webp = await toBlob(canvas, 'image/webp', quality);
     if (webp?.type === 'image/webp') return webp;
-    draw('#ffffff');
+    draw(background ?? '#ffffff');
     const jpeg = await toBlob(canvas, 'image/jpeg', quality);
     if (!jpeg) throw new Error('Could not draw the picture');
     return jpeg;
