@@ -16,6 +16,7 @@ export const AUDIT_ACTIONS = [
   'app.start',
   'app.remove',
   'app.delete',
+  'app.icon',
   'backup.configure',
   'backup.init',
   'backup.run',

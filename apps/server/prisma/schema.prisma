@@ -304,3 +304,14 @@ model UpdateRun {
 
   @@index([startedAt])
 }
+
+/// An app's own icon, by its Compose project's name: 256×256, checked by its bytes (WebP, JPEG or
+/// PNG). In the database: the app list comes from Docker without a Linux sign-in, so a file in the
+/// app's folder couldn't be read; backups of the platform carry it.
+model AppIcon {
+  name      String   @id
+  bytes     Bytes
+  /// The type judged from the bytes: "image/webp" | "image/jpeg" | "image/png".
+  type      String
+  updatedAt DateTime @db.Timestamptz(3)
+}

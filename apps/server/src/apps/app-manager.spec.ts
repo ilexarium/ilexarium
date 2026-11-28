@@ -20,6 +20,7 @@ import type { LinuxSessions } from '../linux-sessions/linux-sessions.js';
 import type { HelperRequest } from '../linux-sessions/linux-sessions.model.js';
 import { Sftp } from '../linux-sessions/sftp.js';
 import { fakeSftp } from '../linux-sessions/testing.js';
+import type { AppIcons } from './app-icons.js';
 import { AppManager } from './app-manager.js';
 import { AppTasks } from './app-tasks.js';
 
@@ -42,6 +43,8 @@ let containers: Record<string, unknown>[];
 let homeMounts: string[];
 /** Runs right after a deletion as the account: something written into the folder meanwhile. */
 let meanwhile: (() => void) | null;
+/** The apps whose icon a deletion forgot. */
+let forgotten: string[];
 
 /** The helper as the person: tasks write their record and log as the real one does. */
 async function helper(request: HelperRequest) {
@@ -143,7 +146,15 @@ function manager(): AppManager {
   } as unknown as CatalogService;
   const audit = { record: vi.fn(async () => undefined), tryRecord: vi.fn(async () => undefined) };
   const tasks = new AppTasks(linuxSessions, new ChangesUnderway());
-  return new AppManager(docker, catalog, linuxSessions, tasks, audit as unknown as AuditService);
+  const icons = { forget: async (name: string) => void forgotten.push(name) };
+  return new AppManager(
+    docker,
+    catalog,
+    linuxSessions,
+    tasks,
+    audit as unknown as AuditService,
+    icons as unknown as AppIcons,
+  );
 }
 
 const compose = `services:
@@ -188,6 +199,7 @@ beforeEach(() => {
   containers = [];
   homeMounts = [];
   meanwhile = null;
+  forgotten = [];
 });
 
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
@@ -478,6 +490,7 @@ describe('AppManager: removing', () => {
         administrator: false,
       },
     ]);
+    expect(forgotten).toEqual(['music']);
   });
 
   const stopped = (project: string, folder: string) => [

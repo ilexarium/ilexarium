@@ -2,6 +2,7 @@ import {
   appDeleteRequestSchema,
   appFieldsRequestSchema,
   appFolderQuerySchema,
+  appIconQuerySchema,
   appInstallRequestSchema,
   appNameQuerySchema,
   appParamsSchema,
@@ -18,3 +19,4 @@ export class AppInstallDto extends zodDto(appInstallRequestSchema) {}
 export class AppSaveDto extends zodDto(appSaveRequestSchema) {}
 export class AppUpdateDto extends zodDto(appUpdateRequestSchema) {}
 export class AppDeleteDto extends zodDto(appDeleteRequestSchema) {}
+export class AppIconQueryDto extends zodDto(appIconQuerySchema) {}
