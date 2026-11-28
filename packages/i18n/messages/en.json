@@ -1878,7 +1878,7 @@
     "icon": {
       "action": "Change icon…",
       "title": "Icon for",
-      "text": "Choose a picture Ilexarium shows for this app. It’s fitted whole into a square, centred.",
+      "text": "Choose a picture Ilexarium shows for this app. It’s fitted whole onto a white tile, centred.",
       "help": "A JPEG, PNG or WebP image. A logo with some space around it looks best.",
       "choose": "Choose a picture",
       "preparing": "Preparing the picture…",
