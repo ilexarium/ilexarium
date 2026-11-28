@@ -226,6 +226,8 @@ export const APP_ERROR_CODES = {
   folderUnsafe: 'app_folder_unsafe',
   /** Docker runs this app from another folder than the one asked about. */
   folderMismatch: 'app_folder_mismatch',
+  /** Docker has no container of this app (its icon is kept only for an app Docker knows). */
+  notInDocker: 'app_not_in_docker',
   failed: 'app_failed',
 } as const;
 export type AppErrorCode = (typeof APP_ERROR_CODES)[keyof typeof APP_ERROR_CODES];
@@ -248,6 +250,33 @@ export const appStartPath = (name: string) => `${appPath(name)}/start`;
 export const appRemovalPath = (name: string) => `${appPath(name)}/removal`;
 export const appRemovePath = (name: string) => `${appPath(name)}/remove`;
 export const appDeletePath = (name: string) => `${appPath(name)}/delete`;
+
+// App icons: their own address, so no list route takes the place of an app's name.
+
+/** An app's own icon: a square of exactly `size` pixels (the browser draws it so). */
+export const APP_ICON_LIMITS = { size: 256, maxBytes: 100 * 1024 } as const;
+
+/** `GET`: the apps with an icon of their own. */
+export const APP_ICONS_PATH = '/api/app-icons';
+/** `GET` (the image), `PUT` (the image as the body), `DELETE`. */
+export const appIconPath = (name: string) => `${APP_ICONS_PATH}/${encodeURIComponent(name)}`;
+
+export const appIconEntrySchema = z.strictObject({
+  name: appNameSchema,
+  updatedAt: z.iso.datetime(),
+});
+export type AppIconEntry = z.infer<typeof appIconEntrySchema>;
+export const appIconsListSchema = z.strictObject({ icons: z.array(appIconEntrySchema) });
+export type AppIconsList = z.infer<typeof appIconsListSchema>;
+
+/** `?v=`: the version the address names (its `updatedAt` in milliseconds), so the browser may keep it. */
+export const appIconQuerySchema = z.strictObject({
+  v: z
+    .string()
+    .regex(/^\d{1,16}$/)
+    .optional(),
+});
+export type AppIconQuery = z.infer<typeof appIconQuerySchema>;
 
 /** A variable's name in an `.env` file or a form. */
 export const ENV_KEY_PATTERN = /^[A-Za-z_][A-Za-z0-9_]{0,127}$/;
