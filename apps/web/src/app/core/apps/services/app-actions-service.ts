@@ -4,6 +4,7 @@ import type {
   AppDetails,
   AppFields,
   AppIconEntry,
+  AppIconsList,
   AppInstallRequest,
   AppNameCheck,
   AppRemoval,
@@ -47,6 +48,10 @@ export class AppActionsService {
 
   list(): Observable<AppsList> {
     return this.appsApi.list();
+  }
+
+  icons(): Observable<AppIconsList> {
+    return this.appsApi.icons();
   }
 
   /** Only how Ilexarium shows the app: no Linux sign-in. */

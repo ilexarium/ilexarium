@@ -21,6 +21,7 @@
     (start)="appPageStore.act('start')"
     (stop)="appPageStore.act('stop')"
     (remove)="askRemove()"
+    [iconChangeable]="appPageStore.containers().length > 0"
     (changeIcon)="iconDialogOpen.set(true)"
   />
 

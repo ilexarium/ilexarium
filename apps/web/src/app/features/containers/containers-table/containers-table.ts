@@ -2,7 +2,6 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
-  catalogIconPath,
   type Container,
   type ContainerAction,
   type ContainerHistoryPoint,
@@ -124,7 +123,7 @@ export class ContainersTable {
     return this.groups().map((group) => ({
       key: group.app?.name ?? '',
       app: group.app?.name ?? null,
-      iconUrl: group.app?.templateId ? catalogIconPath(group.app.templateId) : null,
+      iconUrl: group.app?.iconUrl ?? null,
       summary: this.translator.t('containers.running', {
         running: group.running,
         total: group.containers.length,

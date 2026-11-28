@@ -209,11 +209,13 @@ export const AppsPageStore = signalStore(
       store,
       monitoringStore = inject(MonitoringStore),
       linuxSessionStore = inject(LinuxSessionStore),
+      appsStore = inject(AppsStore),
     ) => {
       let stop: (() => void) | undefined;
       return {
         onInit() {
           stop = monitoringStore.watch(['containers']);
+          appsStore.loadIcons();
           linuxSessionStore.check();
           store._loadWithoutContainers();
         },
