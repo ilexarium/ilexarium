@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { toast } from '@spartan-ng/brain/sonner';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { AppsApi } from '../../../core/apps/apps-api';
 import { testApp, testContainer, testDetails, testStarted } from '../../../core/apps/testing';
 import { AuthStore } from '../../../core/auth/auth-store';
@@ -128,16 +128,14 @@ const chooseFile = (file: File) => {
 };
 
 describe('AppPage', () => {
+  const { createObjectURL, revokeObjectURL } = URL;
   beforeEach(() => {
-    vi.stubGlobal(
-      'URL',
-      Object.assign(URL, { createObjectURL: () => 'blob:icon', revokeObjectURL: vi.fn() }),
-    );
+    Object.assign(URL, { createObjectURL: () => 'blob:icon', revokeObjectURL: vi.fn() });
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
-    vi.unstubAllGlobals();
+    Object.assign(URL, { createObjectURL, revokeObjectURL });
   });
 
   it('Change icon…: a chosen picture shown on the tile, saved, then in the header', async () => {
@@ -183,6 +181,40 @@ describe('AppPage', () => {
     expect(appsApi.removeIcon).toHaveBeenCalledWith('music');
     await settle();
     expect(headerIcon(el)).toBeNull();
+  });
+
+  it('no Change icon without a container in Docker: it couldn’t be kept', async () => {
+    const { el } = await setup({ withContainers: false });
+    el.querySelector<HTMLButtonElement>('button[aria-label="More for music"]')!.click();
+    await vi.waitFor(() => expect(menuItem('Change icon')).toBeDefined());
+    expect(menuItem('Change icon')!.disabled).toBe(true);
+  });
+
+  it('a save answered after the dialog was closed and opened again leaves the new one alone', async () => {
+    const { el, appsApi, settle } = await setup();
+    vi.spyOn(toast, 'success').mockReturnValue(0);
+    const answer = new Subject<{ name: string; updatedAt: string }>();
+    appsApi.setIcon.mockReturnValueOnce(answer);
+    const openDialog = async () => {
+      el.querySelector<HTMLButtonElement>('button[aria-label="More for music"]')!.click();
+      await vi.waitFor(() => expect(menuItem('Change icon')).toBeDefined());
+      menuItem('Change icon')!.click();
+      await vi.waitFor(() => expect(dialogButton('Cancel')).toBeDefined());
+    };
+    await openDialog();
+    chooseFile(new File(['png'], 'logo.png', { type: 'image/png' }));
+    await vi.waitFor(() => expect(dialogButton('Save')!.disabled).toBe(false));
+    dialogButton('Save')!.click();
+    dialogButton('Cancel')!.click();
+    await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeNull());
+    await openDialog();
+    expect(dialogButton('Saving…')!.disabled).toBe(true);
+    answer.next({ name: 'music', updatedAt: ICON_AT });
+    answer.complete();
+    await settle();
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+    expect(dialogButton('Save')).toBeDefined();
+    expect(headerIcon(el)).toBe(ownIcon);
   });
 
   it('says why an icon wasn’t saved and stays open', async () => {

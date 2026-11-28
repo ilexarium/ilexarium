@@ -57,6 +57,8 @@ export class AppHeader {
   readonly busy = input(false);
   /** Its folder is known (from the files or from Docker's labels): what removing it needs. */
   readonly removable = input(true);
+  /** Docker has a container of it: what keeping an icon of its own needs. */
+  readonly iconChangeable = input(true);
   readonly start = output<void>();
   readonly stop = output<void>();
   readonly remove = output<void>();

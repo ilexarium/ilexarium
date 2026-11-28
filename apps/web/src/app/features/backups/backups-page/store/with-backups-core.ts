@@ -6,7 +6,7 @@ import {
   withMethods,
   withState,
 } from '@ngrx/signals';
-import { type BackupItem, catalogIconPath } from '@ilex/shared';
+import type { BackupItem } from '@ilex/shared';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { toast } from '@spartan-ng/brain/sonner';
 import {
@@ -45,16 +45,15 @@ export function withBackupsCore() {
       apps: computed(() => appsStore.apps() ?? []),
 
       /**
-       * Each app's template icon, by name. Its own step, equal while the icons stay: Docker's
+       * Each app's icon (its own, else its template's), by name. Its own step, equal while the icons stay: Docker's
        * updates come every few seconds, and the cards needn't be built again for them.
        */
       icons: computed(
         () => {
-          const templates = appsStore.templatesById();
           const icons = new Map<string, string>();
           for (const app of appsStore.apps() ?? []) {
-            const id = app.template?.id;
-            if (id && templates.has(id)) icons.set(app.name, catalogIconPath(id));
+            const icon = appsStore.appIconUrl(app);
+            if (icon) icons.set(app.name, icon);
           }
           return icons;
         },

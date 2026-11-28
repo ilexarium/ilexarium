@@ -11,6 +11,7 @@ import type { AppRemovalItem } from '@ilex/shared';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { toast } from '@spartan-ng/brain/sonner';
 import { EMPTY, exhaustMap, pipe, tap } from 'rxjs';
+import { AppsStore } from '../../../../core/apps/apps-store';
 import { AppActionsService } from '../../../../core/apps/services/app-actions-service';
 import { Translator } from '../../../../core/i18n/translator';
 import type { withAppDetails } from './with-app-details';
@@ -23,7 +24,12 @@ export function withAppDeletion() {
     type<SignalStoreFeatureType<typeof withAppDetails>>(),
     withState<AppDeletionState>(initialAppDeletionState),
     withMethods(
-      (store, appActionsService = inject(AppActionsService), translator = inject(Translator)) => ({
+      (
+        store,
+        appActionsService = inject(AppActionsService),
+        appsStore = inject(AppsStore),
+        translator = inject(Translator),
+      ) => ({
         /** What "Delete files" may delete, with sizes. */
         openDeletion: rxMethod<void>(
           pipe(
@@ -62,8 +68,11 @@ export function withAppDeletion() {
                     return;
                   }
                   toast.success(translator.t('apps.delete.done', { name: store.name() }));
-                  if (settings) patchState(store, { removed: true });
-                  else store.load();
+                  if (settings) {
+                    // The server forgot its icon with its files.
+                    appsStore.iconRemoved(store.name());
+                    patchState(store, { removed: true });
+                  } else store.load();
                 }),
               );
             }),

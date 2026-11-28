@@ -21,6 +21,8 @@ interface AppIconState {
   saving: boolean;
   /** Counts the changes saved: the dialog closes on each. */
   saved: number;
+  /** Counts the dialog's openings: an answer for an earlier one leaves this one as it is. */
+  opened: number;
 }
 
 const initialState: AppIconState = {
@@ -29,6 +31,7 @@ const initialState: AppIconState = {
   preparing: false,
   saving: false,
   saved: 0,
+  opened: 0,
 };
 
 /**
@@ -58,10 +61,15 @@ export const AppIconStore = signalStore(
         return EMPTY;
       };
       return {
-        /** The dialog opens again: nothing chosen. */
+        /** The dialog opens again: nothing chosen (a save still under way stays shown). */
         reset(): void {
           store._forgetChosen();
-          patchState(store, { ...initialState, saved: store.saved() });
+          patchState(store, {
+            ...initialState,
+            saving: store.saving(),
+            saved: store.saved(),
+            opened: store.opened() + 1,
+          });
         },
         /** Drawn here in the browser (no request); each in turn, the last chosen shown. */
         choose: rxMethod<File>(
@@ -91,13 +99,15 @@ export const AppIconStore = signalStore(
             exhaustMap((name) => {
               const chosen = store.chosen();
               if (!chosen) return EMPTY;
+              const opened = store.opened();
               patchState(store, { saving: true });
               return appActionsService.setIcon(name, chosen.icon).pipe(
                 tap((icon) => {
                   appsStore.iconSaved(icon);
+                  toast.success(translator.t('apps.icon.saved'));
+                  if (store.opened() !== opened) return;
                   store._forgetChosen();
                   patchState(store, { chosen: null, saved: store.saved() + 1 });
-                  toast.success(translator.t('apps.icon.saved'));
                 }),
                 catchError(failed),
                 finalize(() => patchState(store, { saving: false })),
@@ -109,12 +119,13 @@ export const AppIconStore = signalStore(
         useDefault: rxMethod<string>(
           pipe(
             exhaustMap((name) => {
+              const opened = store.opened();
               patchState(store, { saving: true });
               return appActionsService.removeIcon(name).pipe(
                 tap(() => {
                   appsStore.iconRemoved(name);
-                  patchState(store, { saved: store.saved() + 1 });
                   toast.success(translator.t('apps.icon.removed'));
+                  if (store.opened() === opened) patchState(store, { saved: store.saved() + 1 });
                 }),
                 catchError(failed),
                 finalize(() => patchState(store, { saving: false })),

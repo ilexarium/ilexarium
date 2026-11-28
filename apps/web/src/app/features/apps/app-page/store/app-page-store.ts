@@ -1,4 +1,6 @@
+import { inject } from '@angular/core';
 import { patchState, signalStore, withMethods } from '@ngrx/signals';
+import { AppsStore } from '../../../../core/apps/apps-store';
 import {
   initialAppBackupState,
   initialAppDeletionState,
@@ -22,7 +24,7 @@ export const AppPageStore = signalStore(
   withAppFiles(),
   withAppBackup(),
   withAppDeletion(),
-  withMethods((store) => ({
+  withMethods((store, appsStore = inject(AppsStore)) => ({
     /** Another app (or the first): everything of the previous one gone, its task no longer followed. */
     open(name: string, folder: string | null): void {
       store._appChanged.next();
@@ -36,6 +38,7 @@ export const AppPageStore = signalStore(
         folderHint: folder,
       });
       store.load();
+      appsStore.loadIcons();
     },
   })),
 );

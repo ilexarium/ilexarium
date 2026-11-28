@@ -60,7 +60,12 @@
         </button>
         <ng-template #menu>
           <hlm-dropdown-menu class="w-44">
-            <button hlmDropdownMenuItem (triggered)="changeIcon.emit()" data-change-icon>
+            <button
+              hlmDropdownMenuItem
+              [disabled]="!iconChangeable()"
+              (triggered)="changeIcon.emit()"
+              data-change-icon
+            >
               <ng-icon name="lucideImage" aria-hidden="true" />
               {{ 'apps.icon.action' | translate }}
             </button>

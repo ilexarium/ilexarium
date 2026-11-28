@@ -43,7 +43,7 @@ async function setup() {
   // What the task answers next, one per poll.
   const answers: (AppTask | null)[] = [];
   const appsApi = {
-    icons: vi.fn(() => of({ icons: [] })),
+    icons: vi.fn(() => of({ icons: [{ name: 'music', updatedAt: '2026-11-28T12:00:00.000Z' }] })),
     templates: vi.fn(() => of([])),
     template: vi.fn(() =>
       of({
@@ -251,6 +251,8 @@ describe('AppPageStore', () => {
     });
     expect(success).toHaveBeenCalledWith('music: what was ticked was deleted.');
     expect(store.removed()).toBe(true);
+    // The server forgot its icon with its files: so does the page.
+    expect(store.hasOwnIcon()).toBe(false);
   });
 
   it('without the settings: the files read again, still on the page', async () => {

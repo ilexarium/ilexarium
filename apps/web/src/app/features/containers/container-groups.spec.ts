@@ -72,6 +72,14 @@ describe('groupByApp', () => {
     const [group] = groupByApp([
       container('jellyfin', { composeProject: 'media', template: 'jellyfin@3' }),
     ]);
-    expect(group.app).toEqual({ name: 'media', templateId: 'jellyfin' });
+    expect(group.app).toEqual({ name: 'media', iconUrl: '/api/catalog/jellyfin/icon' });
+  });
+
+  it('takes the icon it is given (an app’s own)', () => {
+    const [group] = groupByApp(
+      [container('jellyfin', { composeProject: 'media', template: 'jellyfin@3' })],
+      (app) => `/api/app-icons/${app.name}`,
+    );
+    expect(group.app).toEqual({ name: 'media', iconUrl: '/api/app-icons/media' });
   });
 });

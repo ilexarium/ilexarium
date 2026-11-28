@@ -20,6 +20,7 @@ import { catchError, EMPTY, exhaustMap, pipe, tap } from 'rxjs';
 import { AuthStore } from '../auth/auth-store';
 import { MonitoringStore } from '../monitoring/monitoring-store';
 import { AppsApi } from './apps-api';
+import { AppActionsService } from './services/app-actions-service';
 
 interface AppsState {
   /** Null until loaded (once a session). */
@@ -65,45 +66,48 @@ export const AppsStore = signalStore(
         ),
     ),
   })),
-  withMethods((store, appsApi = inject(AppsApi)) => ({
-    /** Its own icon, else its template's (one the catalog has), else null: the box. */
-    appIconUrl(app: Pick<AppSummary, 'name' | 'template'>): string | null {
-      const own = store._iconUrls().get(app.name);
-      if (own) return own;
-      const id = app.template?.id;
-      return id && store.templatesById().has(id) ? catalogIconPath(id) : null;
-    },
-    hasOwnIcon(name: string): boolean {
-      return store._iconUrls().has(name);
-    },
-    iconSaved(icon: AppIconEntry): void {
-      const others = (store.icons() ?? []).filter((entry) => entry.name !== icon.name);
-      patchState(store, { icons: [...others, icon] });
-    },
-    iconRemoved(name: string): void {
-      patchState(store, { icons: (store.icons() ?? []).filter((entry) => entry.name !== name) });
-    },
-    loadIcons: rxMethod<void>(
-      pipe(
-        exhaustMap(() =>
-          appsApi.icons().pipe(
-            tap(({ icons }) => patchState(store, { icons })),
-            catchError(() => EMPTY),
+  withMethods(
+    (store, appsApi = inject(AppsApi), appActionsService = inject(AppActionsService)) => ({
+      /** Its own icon, else its template's (one the catalog has), else null: the box. */
+      appIconUrl(app: Pick<AppSummary, 'name' | 'template'>): string | null {
+        const own = store._iconUrls().get(app.name);
+        if (own) return own;
+        const id = app.template?.id;
+        return id && store.templatesById().has(id) ? catalogIconPath(id) : null;
+      },
+      hasOwnIcon(name: string): boolean {
+        return store._iconUrls().has(name);
+      },
+      iconSaved(icon: AppIconEntry): void {
+        const others = (store.icons() ?? []).filter((entry) => entry.name !== icon.name);
+        patchState(store, { icons: [...others, icon] });
+      },
+      iconRemoved(name: string): void {
+        patchState(store, { icons: (store.icons() ?? []).filter((entry) => entry.name !== name) });
+      },
+      /** At sign-in, and again when an app page or the list opens (another user may have changed one). */
+      loadIcons: rxMethod<void>(
+        pipe(
+          exhaustMap(() =>
+            appActionsService.icons().pipe(
+              tap(({ icons }) => patchState(store, { icons })),
+              catchError(() => EMPTY),
+            ),
           ),
         ),
       ),
-    ),
-    loadTemplates: rxMethod<void>(
-      pipe(
-        exhaustMap(() =>
-          appsApi.templates().pipe(
-            tap((templates) => patchState(store, { templates })),
-            catchError(() => EMPTY),
+      loadTemplates: rxMethod<void>(
+        pipe(
+          exhaustMap(() =>
+            appsApi.templates().pipe(
+              tap((templates) => patchState(store, { templates })),
+              catchError(() => EMPTY),
+            ),
           ),
         ),
       ),
-    ),
-  })),
+    }),
+  ),
   withHooks((store, authStore = inject(AuthStore)) => ({
     onInit() {
       effect(() => {

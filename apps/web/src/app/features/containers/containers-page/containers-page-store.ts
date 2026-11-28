@@ -11,6 +11,7 @@ import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import type { ContainerActionParams, DockerCleanup } from '@ilex/shared';
 import { toast } from '@spartan-ng/brain/sonner';
 import { catchError, EMPTY, exhaustMap, finalize, mergeMap, pipe, switchMap, tap } from 'rxjs';
+import { AppsStore } from '../../../core/apps/apps-store';
 import { ContainerActionsStore } from '../../../core/containers/container-actions-store';
 import { DockerCleanupApi } from '../../../core/containers/docker-cleanup-api';
 import { Translator } from '../../../core/i18n/translator';
@@ -54,12 +55,15 @@ export const ContainersPageStore = signalStore(
       _,
       monitoringStore = inject(MonitoringStore),
       containerActionsStore = inject(ContainerActionsStore),
+      appsStore = inject(AppsStore),
     ) => ({
       containers: computed(() => monitoringStore.containers()),
       pending: computed(() => containerActionsStore.pending()),
       groups: computed<ContainerGroup[]>(() => {
         const snapshot = monitoringStore.containers();
-        return snapshot?.dockerAvailable ? groupByApp(snapshot.containers) : [];
+        return snapshot?.dockerAvailable
+          ? groupByApp(snapshot.containers, (app) => appsStore.appIconUrl(app))
+          : [];
       }),
       /** None before the first snapshot, without Docker or without containers: the table says so. */
       headline: computed<Headline | null>(() => {
