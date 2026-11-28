@@ -185,6 +185,14 @@ describe('FilesPage', () => {
     expect(names()).toEqual(['Photos', 'music', 'notes.txt']);
   });
 
+  it('a long path is cut short, never widening the page (its column may shrink below the path)', async () => {
+    const { el } = await render();
+    const path = el.querySelector('code[dir="ltr"]')!;
+    expect(path.className).toContain('truncate');
+    // A grid column sized to its content would grow to the whole path on a phone.
+    expect(path.closest('.grid')!.className).toContain('grid-cols-1');
+  });
+
   it('a refused sign-in shows why, in the dialog', async () => {
     const { api, fixture } = await render(null);
     api.signIn.mockReturnValueOnce(throwError(() => httpError(403, 'linux_login_refused')));
