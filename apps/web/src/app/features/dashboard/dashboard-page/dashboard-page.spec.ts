@@ -119,7 +119,10 @@ async function render() {
       { provide: ContainersApi, useValue: containersApi },
       { provide: ActivityApi, useValue: activityApi },
       { provide: BackupsApi, useValue: backupsApi },
-      { provide: AppsApi, useValue: { templates: vi.fn(() => of([])) } },
+      {
+        provide: AppsApi,
+        useValue: { templates: vi.fn(() => of([])), icons: vi.fn(() => of({ icons: [] })) },
+      },
     ],
   });
   await TestBed.inject(AuthStore).load();

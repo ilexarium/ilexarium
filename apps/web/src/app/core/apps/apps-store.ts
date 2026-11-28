@@ -8,7 +8,14 @@ import {
   withState,
 } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
-import { type AppSummary, appsFromContainers, type TemplateSummary } from '@ilex/shared';
+import {
+  type AppIconEntry,
+  appIconPath,
+  type AppSummary,
+  appsFromContainers,
+  catalogIconPath,
+  type TemplateSummary,
+} from '@ilex/shared';
 import { catchError, EMPTY, exhaustMap, pipe, tap } from 'rxjs';
 import { AuthStore } from '../auth/auth-store';
 import { MonitoringStore } from '../monitoring/monitoring-store';
@@ -17,9 +24,11 @@ import { AppsApi } from './apps-api';
 interface AppsState {
   /** Null until loaded (once a session). */
   templates: TemplateSummary[] | null;
+  /** The apps with an icon of their own; null until loaded (once a session). */
+  icons: AppIconEntry[] | null;
 }
 
-const initialState: AppsState = { templates: null };
+const initialState: AppsState = { templates: null, icons: null };
 
 /**
  * The apps Docker knows, live from the `containers` topic (whoever follows it — the dashboard,
@@ -45,8 +54,45 @@ export const AppsStore = signalStore(
     }),
     dockerAvailable: computed(() => monitoringStore.containers()?.dockerAvailable ?? true),
     templatesById: computed(() => new Map((store.templates() ?? []).map((t) => [t.id, t]))),
+    /** An own icon's address by app, versioned so the browser may keep it. */
+    _iconUrls: computed(
+      () =>
+        new Map(
+          (store.icons() ?? []).map(({ name, updatedAt }) => [
+            name,
+            `${appIconPath(name)}?v=${new Date(updatedAt).getTime()}`,
+          ]),
+        ),
+    ),
   })),
   withMethods((store, appsApi = inject(AppsApi)) => ({
+    /** Its own icon, else its template's (one the catalog has), else null: the box. */
+    appIconUrl(app: Pick<AppSummary, 'name' | 'template'>): string | null {
+      const own = store._iconUrls().get(app.name);
+      if (own) return own;
+      const id = app.template?.id;
+      return id && store.templatesById().has(id) ? catalogIconPath(id) : null;
+    },
+    hasOwnIcon(name: string): boolean {
+      return store._iconUrls().has(name);
+    },
+    iconSaved(icon: AppIconEntry): void {
+      const others = (store.icons() ?? []).filter((entry) => entry.name !== icon.name);
+      patchState(store, { icons: [...others, icon] });
+    },
+    iconRemoved(name: string): void {
+      patchState(store, { icons: (store.icons() ?? []).filter((entry) => entry.name !== name) });
+    },
+    loadIcons: rxMethod<void>(
+      pipe(
+        exhaustMap(() =>
+          appsApi.icons().pipe(
+            tap(({ icons }) => patchState(store, { icons })),
+            catchError(() => EMPTY),
+          ),
+        ),
+      ),
+    ),
     loadTemplates: rxMethod<void>(
       pipe(
         exhaustMap(() =>
@@ -61,8 +107,12 @@ export const AppsStore = signalStore(
   withHooks((store, authStore = inject(AuthStore)) => ({
     onInit() {
       effect(() => {
-        if (!authStore.isAuthenticated()) patchState(store, initialState);
-        else if (store.templates() === null) store.loadTemplates();
+        if (!authStore.isAuthenticated()) {
+          patchState(store, initialState);
+          return;
+        }
+        if (store.templates() === null) store.loadTemplates();
+        if (store.icons() === null) store.loadIcons();
       });
     },
   })),

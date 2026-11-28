@@ -283,6 +283,7 @@
     "path_protected": "Dieser Ordner wird nie gelöscht.",
     "app_folder_unsafe": "Ein anderes Linux-Konto könnte den Ordner dieser App, einen Ordner darüber oder ihre Compose-Dateien ändern, deshalb führt Ilexarium sie nicht aus. Mach sie zu deinen (oder root gehörenden) ohne Schreibrecht für andere Konten – chmod go-w – und versuch es noch einmal.",
     "app_folder_mismatch": "Docker führt diese App aus einem anderen Ordner aus. Öffne sie aus der App-Liste.",
+    "app_not_in_docker": "Docker hat keinen Container dieser App, daher kann sie kein eigenes Symbol haben.",
     "app_failed": "Es hat nicht funktioniert.",
     "program_unavailable": "Das Root-Programm ist nicht gelaufen (nicht installiert?).",
     "target_not_empty": "In diesem Ordner ist schon etwas.",
@@ -1873,6 +1874,24 @@
       "noContainers": "Keine Container: die App läuft nicht.",
       "logs": "Logs",
       "logsFor": "Logs von {{name}}"
+    },
+    "icon": {
+      "action": "Symbol ändern…",
+      "title": "Symbol für",
+      "text": "Wähle ein Bild, das Ilexarium für diese App zeigt. Es wird ganz und mittig in ein Quadrat eingepasst.",
+      "help": "Ein JPEG-, PNG- oder WebP-Bild. Ein Logo mit etwas Rand sieht am besten aus.",
+      "choose": "Bild auswählen",
+      "preparing": "Bild wird vorbereitet …",
+      "unreadable": "Diese Datei ist kein verwendbares Bild. Wähle ein JPEG-, PNG- oder WebP-Bild.",
+      "tooLarge": "Diese Datei ist zu groß. Wähle ein kleineres Bild.",
+      "preview": "Das Symbol",
+      "useDefault": "Standardsymbol verwenden",
+      "cancel": "Abbrechen",
+      "save": "Speichern",
+      "saving": "Wird gespeichert …",
+      "saved": "Symbol gespeichert.",
+      "removed": "Das Standardsymbol ist wieder da.",
+      "close": "Schließen"
     }
   },
   "saveBar": {

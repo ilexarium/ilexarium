@@ -36,6 +36,7 @@ async function setup(templates: TemplateSummary[] = []) {
   const sockets = fakeSockets();
   const answers: (AppTask | null)[] = [];
   const appsApi = {
+    icons: vi.fn(() => of({ icons: [] })),
     templates: vi.fn(() => of(templates)),
     template: vi.fn(() =>
       of({

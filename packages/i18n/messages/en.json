@@ -283,6 +283,7 @@
     "path_protected": "That folder is never deleted.",
     "app_folder_unsafe": "Another Linux account could change this app’s folder, a folder above it or its Compose files, so Ilexarium doesn’t run them. Make them yours (or root’s) with no write access for other accounts — chmod go-w — and try again.",
     "app_folder_mismatch": "Docker runs this app from another folder. Open it from the apps list.",
+    "app_not_in_docker": "Docker has no container of this app, so it can’t have an icon of its own.",
     "app_failed": "It didn't work.",
     "program_unavailable": "The root program didn't run (not installed?).",
     "target_not_empty": "That folder has something in it.",
@@ -1873,6 +1874,24 @@
       "noContainers": "No containers: the app isn't running.",
       "logs": "Logs",
       "logsFor": "Logs of {{name}}"
+    },
+    "icon": {
+      "action": "Change icon…",
+      "title": "Icon for",
+      "text": "Choose a picture Ilexarium shows for this app. It’s fitted whole into a square, centred.",
+      "help": "A JPEG, PNG or WebP image. A logo with some space around it looks best.",
+      "choose": "Choose a picture",
+      "preparing": "Preparing the picture…",
+      "unreadable": "This file isn’t a picture that can be used. Choose a JPEG, PNG or WebP image.",
+      "tooLarge": "This file is too large. Choose a smaller image.",
+      "preview": "The icon",
+      "useDefault": "Use the default icon",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Icon saved.",
+      "removed": "The default icon is back.",
+      "close": "Close"
     }
   },
   "saveBar": {

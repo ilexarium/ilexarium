@@ -18,6 +18,7 @@ import { AppHeader } from './app-header';
     (start)="events.push('start')"
     (stop)="events.push('stop')"
     (remove)="events.push('remove')"
+    (changeIcon)="events.push('changeIcon')"
   />`,
 })
 class Host {
@@ -66,20 +67,29 @@ describe('AppHeader', () => {
     expect(host.events).toEqual(['start']);
   });
 
-  it('has Remove in its "⋯" menu, not while something runs', async () => {
+  it('has Change icon and Remove in its "⋯" menu; no removal while something runs', async () => {
     const { el, host, set } = await render();
     const more = el.querySelector<HTMLButtonElement>('button[aria-label="More for music"]')!;
     more.click();
-    await vi.waitFor(() => expect(menuItems()).toHaveLength(1));
-    expect(menuItems()[0].textContent).toContain('Remove');
-    expect(menuItems()[0].disabled).toBe(false);
+    await vi.waitFor(() => expect(menuItems()).toHaveLength(2));
+    expect(menuItems().map((item) => item.textContent!.trim())).toEqual([
+      'Change icon…',
+      'Remove…',
+    ]);
+    expect(menuItems()[1].disabled).toBe(false);
     menuItems()[0].click();
-    expect(host.events).toEqual(['remove']);
+    expect(host.events).toEqual(['changeIcon']);
+    await vi.waitFor(() => expect(menuItems()).toHaveLength(0));
+    more.click();
+    await vi.waitFor(() => expect(menuItems()).toHaveLength(2));
+    menuItems()[1].click();
+    expect(host.events).toEqual(['changeIcon', 'remove']);
     await vi.waitFor(() => expect(menuItems()).toHaveLength(0));
     await set((h) => h.busy.set(true));
     more.click();
-    await vi.waitFor(() => expect(menuItems()).toHaveLength(1));
-    expect(menuItems()[0].disabled).toBe(true);
+    await vi.waitFor(() => expect(menuItems()).toHaveLength(2));
+    expect(menuItems()[0].disabled).toBe(false);
+    expect(menuItems()[1].disabled).toBe(true);
   });
 
   it('while installing: says so, no actions', async () => {

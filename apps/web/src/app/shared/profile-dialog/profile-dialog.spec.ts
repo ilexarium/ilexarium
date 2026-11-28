@@ -9,7 +9,7 @@ import { fakeAuthApi, OWNER } from '../../core/auth/testing';
 import { ProfileApi } from '../../core/profile/profile-api';
 import { PICTURE_ENCODER } from './picture';
 import { ProfileDialog } from './profile-dialog';
-import { SOURCE_MAX_BYTES } from './profile-dialog.constants';
+import { SOURCE_MAX_BYTES } from '../picture/picture.constants';
 
 @Component({
   imports: [ProfileDialog],

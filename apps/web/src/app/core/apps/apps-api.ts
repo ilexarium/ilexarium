@@ -3,10 +3,13 @@ import { inject, Service } from '@angular/core';
 import {
   APP_FIELDS_PATH,
   APP_NAME_CHECK_PATH,
+  APP_ICONS_PATH,
   type AppDeleteRequest,
   type AppDetails,
   type AppFields,
   type AppFieldsRequest,
+  type AppIconEntry,
+  type AppIconsList,
   type AppInstallRequest,
   type AppNameCheck,
   type AppRemoval,
@@ -17,6 +20,7 @@ import {
   APPS_PATH,
   appDeletePath,
   appFilesPath,
+  appIconPath,
   appPath,
   appRemovalPath,
   appRemovePath,
@@ -37,6 +41,19 @@ export class AppsApi {
 
   list(): Observable<AppsList> {
     return this.http.get<AppsList>(APPS_PATH);
+  }
+
+  icons(): Observable<AppIconsList> {
+    return this.http.get<AppIconsList>(APP_ICONS_PATH);
+  }
+
+  /** The body is the picture itself. */
+  setIcon(name: string, icon: Blob): Observable<AppIconEntry> {
+    return this.http.put<AppIconEntry>(appIconPath(name), icon);
+  }
+
+  removeIcon(name: string): Observable<void> {
+    return this.http.delete<void>(appIconPath(name));
   }
 
   templates(): Observable<TemplateSummary[]> {

@@ -5,8 +5,8 @@ import { lucideCamera } from '@ng-icons/lucide';
 import { TranslatePipe } from '@ngx-translate/core';
 import { HlmButton } from '@ui/button';
 import { UserAvatar } from '../../user-avatar/user-avatar';
-import { PICTURE_ACCEPT } from '../profile-dialog.constants';
-import type { PictureProblem } from '../profile-dialog.model';
+import { PICTURE_ACCEPT } from '../../picture/picture.constants';
+import type { PictureProblem } from '../../picture/picture.model';
 
 /** The picture in the edit dialog: the current one (or the chosen one), choose, remove. */
 @Component({

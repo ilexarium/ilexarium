@@ -8,8 +8,9 @@ import { AuthStore } from '../../core/auth/auth-store';
 import { Translator } from '../../core/i18n/translator';
 import { ProfileApi } from '../../core/profile/profile-api';
 import { PICTURE_ENCODER } from './picture';
-import { SOURCE_MAX_BYTES } from './profile-dialog.constants';
-import type { PictureChange, PictureProblem } from './profile-dialog.model';
+import { SOURCE_MAX_BYTES } from '../picture/picture.constants';
+import type { PictureProblem } from '../picture/picture.model';
+import type { PictureChange } from './profile-dialog.model';
 
 interface ProfileEditState {
   picture: PictureChange;

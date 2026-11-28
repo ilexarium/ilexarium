@@ -25,6 +25,8 @@ export interface AppTile {
   stopped: string[];
   /** One of them is being started (or stopped) right now. */
   pending: boolean;
+  /** Its own icon, else its template's; null: the box. */
+  iconUrl: string | null;
 }
 
 /** One day of the backups' strip: its worst outcome, or null without a run. */
