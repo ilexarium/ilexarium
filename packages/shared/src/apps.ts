@@ -260,7 +260,8 @@ export function folderOwner(folder: string | null): string | null {
 /** An app's state from its containers. */
 export function appState(containers: readonly Pick<Container, 'state' | 'health'>[]): AppState {
   if (containers.length === 0) return 'none';
-  if (containers.some((c) => c.health === 'unhealthy')) return 'unhealthy';
+  // Docker keeps a stopped container's last health status: only a running one's counts.
+  if (containers.some((c) => c.state === 'running' && c.health === 'unhealthy')) return 'unhealthy';
   const running = containers.filter((c) => c.state === 'running').length;
   if (running === 0) return 'stopped';
   return running < containers.length ? 'partial' : 'running';
