@@ -32,6 +32,7 @@ async function render(withoutContainers = [testApp('notes', { state: 'none', con
   const auth = fakeAuthApi({ user: OWNER });
   const sockets = fakeSockets();
   const appsApi = {
+    icons: vi.fn(() => of({ icons: [] })),
     templates: vi.fn(() => of([])),
     // Signed in to Linux: an app in ~/apps that doesn't run.
     list: vi.fn(() => of({ apps: withoutContainers })),

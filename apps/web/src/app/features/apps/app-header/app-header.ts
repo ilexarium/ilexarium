@@ -5,6 +5,7 @@ import {
   lucideBox,
   lucideEllipsis,
   lucideExternalLink,
+  lucideImage,
   lucidePlay,
   lucideSquare,
   lucideTrash2,
@@ -19,7 +20,7 @@ import { shortFolder } from '../app-stats';
 import { APP_STATE_DOTS } from '../apps.constants';
 
 /**
- * An app's band at the top of its page (and while it installs): icon, name, template, its state; Open, Start or Stop and "⋯" (Remove) at the end; whose, where and its containers below.
+ * An app's band at the top of its page (and while it installs): icon, name, template, its state; Open, Start or Stop and "⋯" (Change icon, Remove) at the end; whose, where and its containers below.
  */
 @Component({
   selector: 'ilex-app-header',
@@ -29,6 +30,7 @@ import { APP_STATE_DOTS } from '../apps.constants';
       lucideBox,
       lucideEllipsis,
       lucideExternalLink,
+      lucideImage,
       lucidePlay,
       lucideSquare,
       lucideTrash2,
@@ -58,6 +60,7 @@ export class AppHeader {
   readonly start = output<void>();
   readonly stop = output<void>();
   readonly remove = output<void>();
+  readonly changeIcon = output<void>();
 
   protected readonly dots = APP_STATE_DOTS;
   protected readonly shownFolder = computed(() => {

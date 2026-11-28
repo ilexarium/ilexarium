@@ -1,5 +1,8 @@
-import { squarePicture } from './picture';
-import type { PictureTools } from './profile-dialog.model';
+import { drawSquare } from './draw-square';
+import type { PictureTools, SquareOptions } from './picture.model';
+
+const COVER: SquareOptions = { size: 600, fit: 'cover', quality: 0.85 };
+const CONTAIN: SquareOptions = { size: 256, fit: 'contain', quality: 0.9 };
 
 /** A canvas that records what was drawn and makes the blob types the "browser" supports. */
 function fakeTools(image: { width: number; height: number }, supports: string[]) {
@@ -29,13 +32,13 @@ function fakeTools(image: { width: number; height: number }, supports: string[])
   return { tools, canvas, context, calls, close };
 }
 
-describe('squarePicture', () => {
+describe('drawSquare', () => {
   it('draws the centred square of a wide photo at 600×600, as WebP', async () => {
     const { tools, canvas, calls, close } = fakeTools({ width: 4000, height: 3000 }, [
       'image/webp',
       'image/jpeg',
     ]);
-    const picture = await squarePicture(new Blob(['photo']), tools);
+    const picture = await drawSquare(new Blob(['photo']), tools, COVER);
     expect(picture.type).toBe('image/webp');
     expect([canvas.width, canvas.height]).toEqual([600, 600]);
     expect(calls).toEqual([
@@ -47,13 +50,13 @@ describe('squarePicture', () => {
 
   it('takes the middle of a tall photo', async () => {
     const { tools, calls } = fakeTools({ width: 1000, height: 1600 }, ['image/webp']);
-    await squarePicture(new Blob(['photo']), tools);
+    await drawSquare(new Blob(['photo']), tools, COVER);
     expect(calls[0]).toEqual(['drawImage', 0, 300, 1000, 1000, 0, 0, 600, 600]);
   });
 
   it('makes JPEG on white where the browser can’t make WebP', async () => {
     const { tools, calls } = fakeTools({ width: 600, height: 600 }, ['image/jpeg']);
-    const picture = await squarePicture(new Blob(['photo']), tools);
+    const picture = await drawSquare(new Blob(['photo']), tools, COVER);
     expect(picture.type).toBe('image/jpeg');
     expect(calls.map((call) => call[0])).toEqual([
       'drawImage',
@@ -68,12 +71,29 @@ describe('squarePicture', () => {
   it('rejects a file the browser can’t read as an image', async () => {
     const { tools } = fakeTools({ width: 1, height: 1 }, []);
     tools.decode = () => Promise.reject(new DOMException('bad', 'InvalidStateError'));
-    await expect(squarePicture(new Blob(['<svg/>']), tools)).rejects.toThrow();
+    await expect(drawSquare(new Blob(['<svg/>']), tools, COVER)).rejects.toThrow();
   });
 
   it('rejects an image without pixels', async () => {
     const { tools, close } = fakeTools({ width: 0, height: 0 }, ['image/webp']);
-    await expect(squarePicture(new Blob(['x']), tools)).rejects.toThrow('Not a picture');
+    await expect(drawSquare(new Blob(['x']), tools, COVER)).rejects.toThrow('Not a picture');
     expect(close).toHaveBeenCalled();
+  });
+
+  it('fits a wide logo whole, centred, on a transparent square', async () => {
+    const { tools, canvas, calls } = fakeTools({ width: 800, height: 400 }, ['image/webp']);
+    const icon = await drawSquare(new Blob(['logo']), tools, CONTAIN);
+    expect(icon.type).toBe('image/webp');
+    expect([canvas.width, canvas.height]).toEqual([256, 256]);
+    expect(calls).toEqual([
+      ['drawImage', 0, 64, 256, 128],
+      ['toBlob', 'image/webp', 0.9],
+    ]);
+  });
+
+  it('fits a tall one in the middle, scaled up when small', async () => {
+    const { tools, calls } = fakeTools({ width: 32, height: 64 }, ['image/webp']);
+    await drawSquare(new Blob(['logo']), tools, CONTAIN);
+    expect(calls[0]).toEqual(['drawImage', 64, 0, 128, 256]);
   });
 });

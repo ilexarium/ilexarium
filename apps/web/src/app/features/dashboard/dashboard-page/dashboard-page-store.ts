@@ -134,7 +134,11 @@ export const DashboardPageStore = signalStore(
         updateAvailable: computed(() => updatesStore.available()?.version ?? null),
         live: computed(() => realtimeService.status() === 'live'),
         appsLoaded: computed(() => apps() !== null),
-        apps: computed(() => appTiles(apps() ?? [], containers(), containerActionsStore.pending())),
+        apps: computed(() =>
+          appTiles(apps() ?? [], containers(), containerActionsStore.pending(), (app) =>
+            appsStore.appIconUrl(app),
+          ),
+        ),
         otherContainers: computed(() => {
           const list = containers();
           return list ? otherContainers(list) : 0;

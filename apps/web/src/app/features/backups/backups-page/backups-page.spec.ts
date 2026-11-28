@@ -177,6 +177,7 @@ async function render(
     dismissRecovery: vi.fn(() => of(undefined)),
   };
   const apps = {
+    icons: vi.fn(() => of({ icons: [] })),
     templates: vi.fn(() => of([])),
     // Immich's template: stopped while backed up, its thumbnails skipped.
     template: vi.fn(() =>

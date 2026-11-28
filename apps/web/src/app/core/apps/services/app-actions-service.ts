@@ -3,6 +3,7 @@ import type {
   AppDeleteRequest,
   AppDetails,
   AppFields,
+  AppIconEntry,
   AppInstallRequest,
   AppNameCheck,
   AppRemoval,
@@ -46,6 +47,15 @@ export class AppActionsService {
 
   list(): Observable<AppsList> {
     return this.appsApi.list();
+  }
+
+  /** Only how Ilexarium shows the app: no Linux sign-in. */
+  setIcon(name: string, icon: Blob): Observable<AppIconEntry> {
+    return this.appsApi.setIcon(name, icon);
+  }
+
+  removeIcon(name: string): Observable<void> {
+    return this.appsApi.removeIcon(name);
   }
 
   template(id: string): Observable<TemplateDetails> {

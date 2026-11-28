@@ -43,6 +43,7 @@ async function setup() {
   // What the task answers next, one per poll.
   const answers: (AppTask | null)[] = [];
   const appsApi = {
+    icons: vi.fn(() => of({ icons: [] })),
     templates: vi.fn(() => of([])),
     template: vi.fn(() =>
       of({

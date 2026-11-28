@@ -1,11 +1,6 @@
 import { Component, computed, DOCUMENT, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import {
-  type AppSummary,
-  type BackupsStatus,
-  catalogIconPath,
-  type TemplateSummary,
-} from '@ilex/shared';
+import { type AppSummary, type BackupsStatus, type TemplateSummary } from '@ilex/shared';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideBox, lucideExternalLink, lucidePlay, lucideSquare } from '@ng-icons/lucide';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -29,6 +24,8 @@ import type { AppStats } from '../apps.model';
 export class AppCard {
   readonly app = input.required<AppSummary>();
   readonly template = input<TemplateSummary | null>(null);
+  /** Its own icon, else its template's; null: the box. */
+  readonly iconUrl = input<string | null>(null);
   readonly pending = input(false);
   /** Summed over its containers; null while none runs. */
   readonly stats = input<AppStats | null>(null);
@@ -40,10 +37,6 @@ export class AppCard {
   private readonly location = inject(DOCUMENT).location;
   protected readonly formatter = inject(Formatter);
   protected readonly dots = APP_STATE_DOTS;
-  protected readonly iconUrl = computed(() => {
-    const id = this.app().template?.id;
-    return id && this.template() ? catalogIconPath(id) : null;
-  });
   protected readonly openUrl = computed(() => openUrl(this.app(), this.location.hostname));
   protected readonly canStart = computed(() => canStart(this.app().state));
   protected readonly canStop = computed(() => canStop(this.app().state));

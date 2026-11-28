@@ -1,6 +1,5 @@
 import { Component, computed, DOCUMENT, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { catalogIconPath } from '@ilex/shared';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideChevronRight,
@@ -46,7 +45,7 @@ export class AppsCard {
   protected readonly rows = computed(() =>
     this.apps().map((app) => ({
       app,
-      iconUrl: app.app.template ? catalogIconPath(app.app.template.id) : null,
+      iconUrl: app.iconUrl,
       openUrl:
         app.app.webPort !== null
           ? `http://${this.location.hostname}:${app.app.webPort}${app.app.webPath}`

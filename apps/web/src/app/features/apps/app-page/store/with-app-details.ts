@@ -83,6 +83,11 @@ export function withAppDetails() {
             const id = summary()?.template?.id;
             return id ? (appsStore.templatesById().get(id) ?? null) : null;
           }),
+          /** Its own icon, else its template's, else null (the box). */
+          iconUrl: computed(() =>
+            appsStore.appIconUrl({ name: store.name(), template: summary()?.template ?? null }),
+          ),
+          hasOwnIcon: computed(() => appsStore.hasOwnIcon(store.name())),
           busy: store.requesting,
           /** Its files read and no container of it in Docker, running or stopped: they may go. */
           filesOnly: computed(

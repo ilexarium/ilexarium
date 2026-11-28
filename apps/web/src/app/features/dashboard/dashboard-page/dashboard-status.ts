@@ -228,6 +228,7 @@ export function appTiles(
   apps: AppSummary[],
   containers: Container[] | null,
   pending: ReadonlyMap<string, unknown>,
+  iconUrl: (app: AppSummary) => string | null = () => null,
 ): AppTile[] {
   return apps.map((app) => {
     const own = (containers ?? []).filter((c) => c.composeProject === app.name);
@@ -235,6 +236,7 @@ export function appTiles(
       app,
       stopped: own.filter((c) => c.state !== 'running').map((c) => c.name),
       pending: own.some((c) => pending.has(c.name)),
+      iconUrl: iconUrl(app),
     };
   });
 }

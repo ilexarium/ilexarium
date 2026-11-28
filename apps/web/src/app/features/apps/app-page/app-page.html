@@ -8,7 +8,7 @@
 
   <ilex-app-header
     [name]="appPageStore.name()"
-    [iconUrl]="iconUrl()"
+    [iconUrl]="appPageStore.iconUrl()"
     [templateName]="appPageStore.template()?.name ?? null"
     [state]="appPageStore.summary()?.state ?? null"
     [owner]="appPageStore.summary()?.owner ?? null"
@@ -21,6 +21,15 @@
     (start)="appPageStore.act('start')"
     (stop)="appPageStore.act('stop')"
     (remove)="askRemove()"
+    (changeIcon)="iconDialogOpen.set(true)"
+  />
+
+  <ilex-app-icon-dialog
+    [open]="iconDialogOpen()"
+    [name]="appPageStore.name()"
+    [iconUrl]="appPageStore.iconUrl()"
+    [hasOwnIcon]="appPageStore.hasOwnIcon()"
+    (closed)="iconDialogOpen.set(false)"
   />
 
   @if (appPageStore.task(); as task) {

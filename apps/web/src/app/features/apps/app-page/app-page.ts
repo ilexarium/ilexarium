@@ -1,8 +1,17 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, DOCUMENT, computed, effect, inject, untracked, viewChild } from '@angular/core';
+import {
+  Component,
+  DOCUMENT,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { type AppRemovalItem, catalogIconPath, FILES_ERROR_CODES } from '@ilex/shared';
+import { type AppRemovalItem, FILES_ERROR_CODES } from '@ilex/shared';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideArrowLeft, lucideRefreshCw, lucideTrash2 } from '@ng-icons/lucide';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -13,6 +22,7 @@ import { Formatter } from '../../../shared/format/formatter';
 import { SaveBar } from '../../../shared/save-bar/save-bar';
 import { openUrl } from '../app-actions';
 import { AppHeader } from '../app-header/app-header';
+import { AppIconDialog } from '../app-icon-dialog/app-icon-dialog';
 import { AppOverview } from '../app-overview/app-overview';
 import { AppSettings } from '../app-settings/app-settings';
 import type { AppTab, FieldChange } from '../apps.model';
@@ -30,6 +40,7 @@ import { AppPageStore } from './store/app-page-store';
   selector: 'ilex-app-page',
   imports: [
     AppHeader,
+    AppIconDialog,
     AppOverview,
     AppSettings,
     DeleteDialog,
@@ -67,13 +78,10 @@ export class AppPage {
     this.query().get('tab') === 'settings' ? 'settings' : 'overview',
   );
 
+  protected readonly iconDialogOpen = signal(false);
   protected readonly openUrl = computed(() =>
     openUrl(this.appPageStore.summary(), this.location.hostname),
   );
-  protected readonly iconUrl = computed(() => {
-    const template = this.appPageStore.template();
-    return template ? catalogIconPath(template.id) : null;
-  });
 
   constructor() {
     effect(() => {

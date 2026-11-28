@@ -1,0 +1,91 @@
+<hlm-dialog [state]="shown() ? 'open' : 'closed'" (closed)="closed.emit()">
+  <hlm-dialog-content
+    *hlmDialogPortal
+    class="max-h-[90dvh] overflow-y-auto sm:max-w-md"
+    [closeLabel]="'apps.icon.close' | translate"
+  >
+    <hlm-dialog-header>
+      <h2 hlmDialogTitle>
+        {{ 'apps.icon.title' | translate }} <span dir="ltr">{{ name() }}</span>
+      </h2>
+      <p hlmDialogDescription>{{ 'apps.icon.text' | translate }}</p>
+    </hlm-dialog-header>
+
+    <div class="flex items-center gap-4">
+      @let shownUrl = appIconStore.chosen()?.url ?? iconUrl();
+      @if (shownUrl) {
+        <img
+          [src]="shownUrl"
+          [alt]="'apps.icon.preview' | translate"
+          width="96"
+          height="96"
+          class="size-24 shrink-0 rounded-2xl border bg-card"
+          data-icon-preview
+        />
+      } @else {
+        <span
+          class="flex size-24 shrink-0 items-center justify-center rounded-2xl bg-muted text-muted-foreground"
+        >
+          <ng-icon name="lucideBox" class="size-10" aria-hidden="true" />
+        </span>
+      }
+      <div class="grid min-w-0 gap-2 text-sm">
+        <button
+          hlmBtn
+          type="button"
+          variant="outline"
+          class="justify-self-start"
+          [disabled]="appIconStore.preparing() || appIconStore.saving()"
+          (click)="file.click()"
+        >
+          <ng-icon name="lucideImageUp" aria-hidden="true" />
+          {{ 'apps.icon.choose' | translate }}
+        </button>
+        <input
+          #file
+          type="file"
+          class="sr-only"
+          tabindex="-1"
+          aria-hidden="true"
+          [accept]="accept"
+          (change)="picked($event)"
+        />
+        @if (appIconStore.preparing()) {
+          <p role="status">{{ 'apps.icon.preparing' | translate }}</p>
+        } @else if (appIconStore.problem(); as problem) {
+          <p role="alert" class="text-destructive">{{ 'apps.icon.' + problem | translate }}</p>
+        } @else {
+          <p class="text-muted-foreground">{{ 'apps.icon.help' | translate }}</p>
+        }
+      </div>
+    </div>
+
+    <hlm-dialog-footer class="gap-2">
+      @if (hasOwnIcon() && !appIconStore.chosen()) {
+        <button
+          hlmBtn
+          type="button"
+          variant="ghost"
+          class="sm:me-auto"
+          [disabled]="appIconStore.saving()"
+          (click)="appIconStore.useDefault(name())"
+          data-use-default
+        >
+          {{ 'apps.icon.useDefault' | translate }}
+        </button>
+      }
+      <button hlmBtn type="button" variant="outline" (click)="shown.set(false)">
+        {{ 'apps.icon.cancel' | translate }}
+      </button>
+      <button
+        hlmBtn
+        type="button"
+        [disabled]="!appIconStore.chosen() || appIconStore.saving() || appIconStore.preparing()"
+        (click)="appIconStore.save(name())"
+        data-save
+      >
+        {{ (appIconStore.saving() ? 'apps.icon.saving' : 'apps.icon.save') | translate }}
+      </button>
+    </hlm-dialog-footer>
+  </hlm-dialog-content>
+</hlm-dialog>

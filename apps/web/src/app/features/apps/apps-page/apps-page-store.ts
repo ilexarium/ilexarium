@@ -75,6 +75,9 @@ export const AppsPageStore = signalStore(
         starting: computed(() => [...store.requesting(), ...store.following()]),
         dockerAvailable: appsStore.dockerAvailable,
         templates: appsStore.templatesById,
+        iconUrls: computed(
+          () => new Map((apps() ?? []).map((app) => [app.name, appsStore.appIconUrl(app)])),
+        ),
         pending: computed(() => new Set(containerActionsStore.pending().keys())),
         stats: computed(() => {
           const snapshot = monitoringStore.containers();

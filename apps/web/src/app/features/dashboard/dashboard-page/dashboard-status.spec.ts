@@ -291,10 +291,11 @@ describe('appTiles and otherContainers', () => {
       ],
       containers,
       new Map([['immich-ml-1', 'start']]),
+      (app) => (app.template ? `/icons/${app.template.id}` : null),
     );
-    expect(tiles.map((t) => [t.app.name, t.stopped, t.pending])).toEqual([
-      ['immich', ['immich-ml-1'], true],
-      ['ollama', [], false],
+    expect(tiles.map((t) => [t.app.name, t.stopped, t.pending, t.iconUrl])).toEqual([
+      ['immich', ['immich-ml-1'], true, null],
+      ['ollama', [], false, '/icons/ollama'],
     ]);
   });
 

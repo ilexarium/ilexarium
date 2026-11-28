@@ -31,6 +31,7 @@
               [template]="
                 app.template ? (appsPageStore.templates().get(app.template.id) ?? null) : null
               "
+              [iconUrl]="appsPageStore.iconUrls().get(app.name) ?? null"
               [stats]="appsPageStore.stats().get(app.name) ?? null"
               [backup]="appsPageStore.backups().get(app.name) ?? null"
               [pending]="

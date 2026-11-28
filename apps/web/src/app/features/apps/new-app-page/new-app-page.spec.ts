@@ -12,6 +12,7 @@ import { NewAppPage } from './new-app-page';
 async function render() {
   const auth = fakeAuthApi({ user: OWNER });
   const appsApi = {
+    icons: vi.fn(() => of({ icons: [] })),
     templates: vi.fn(() =>
       of([
         testTemplate('navidrome', { name: 'Navidrome' }),
