@@ -75,6 +75,16 @@ describe('appState', () => {
     ).toBe('partial');
     expect(appState([{ state: 'running', health: 'healthy' }])).toBe('running');
   });
+
+  it("ignores a stopped container's stale unhealthy status", () => {
+    expect(appState([{ state: 'exited', health: 'unhealthy' }])).toBe('stopped');
+    expect(
+      appState([
+        { state: 'running', health: 'starting' },
+        { state: 'exited', health: 'unhealthy' },
+      ]),
+    ).toBe('partial');
+  });
 });
 
 describe('folderOwner', () => {
