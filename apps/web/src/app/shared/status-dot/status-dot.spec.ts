@@ -12,16 +12,17 @@ class Host {
 }
 
 describe('StatusDot', () => {
-  it('pulses while something runs, stays still otherwise; the word is the text', async () => {
+  it('is a still dot in its tone, whatever the tone; the word is the text', async () => {
     const fixture = TestBed.createComponent(Host);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
     const dot = () => el.querySelector('[aria-hidden="true"]')!.className;
     expect(el.textContent!.trim()).toBe('Running');
-    expect(dot()).toContain('motion-safe:animate-light-pulse');
+    expect(dot()).toContain('text-light-ok');
+    expect(dot()).not.toContain('animate');
     fixture.componentInstance.tone.set('fail');
     await fixture.whenStable();
     expect(dot()).toContain('text-light-fail');
-    expect(dot()).not.toContain('animate-light-pulse');
+    expect(dot()).not.toContain('animate');
   });
 });

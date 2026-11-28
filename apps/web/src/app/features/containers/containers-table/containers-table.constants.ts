@@ -9,7 +9,7 @@ export const HEALTH_TONES: Record<Exclude<ContainerHealth, 'none'>, StatusTone> 
   unhealthy: 'failed',
 };
 
-/** The state's dot: running and restarting ones pulse. */
+/** The state's dot. */
 export const STATE_DOTS: Record<ContainerState, DotTone> = {
   running: 'live',
   created: 'idle',

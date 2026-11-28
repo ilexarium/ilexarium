@@ -35,12 +35,12 @@ export const TEMPERATURE_WORDS = { warm: 70, hot: 85, warmBelowCritical: 20, hot
 /** When the activity is fetched again after something changed (a burst of changes, one fetch). */
 export const ACTIVITY_RELOAD_MS = 1_000;
 
-/** Each status light's colour, and whether it pulses (it does while it says something). */
+/** Each status light's colour (lights stay still). */
 export const LIGHT_CLASSES: Record<Light, string> = {
-  ok: 'text-light-ok motion-safe:animate-light-pulse',
-  warn: 'text-light-warn motion-safe:animate-light-pulse',
-  fail: 'text-light-fail motion-safe:animate-light-pulse',
-  busy: 'text-primary motion-safe:animate-light-pulse',
+  ok: 'text-light-ok',
+  warn: 'text-light-warn',
+  fail: 'text-light-fail',
+  busy: 'text-primary',
   idle: 'text-muted-foreground/40',
 };
 

@@ -138,19 +138,6 @@
 @theme {
   --animate-heartbeat: heartbeat 2.6s ease-in-out infinite;
   --animate-heartbeat-fade: heartbeat-fade 2.6s ease-in-out infinite;
-  /* A status light's glow: a ring of its own colour that fades out, every 2 s (one sample). */
-  --animate-light-pulse: light-pulse 2s ease-out infinite;
-
-  @keyframes light-pulse {
-    0% {
-      box-shadow: 0 0 0 0 currentColor;
-    }
-    70%,
-    100% {
-      box-shadow: 0 0 0 7px transparent;
-    }
-  }
-
   @keyframes heartbeat {
     0%,
     77%,

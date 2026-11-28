@@ -27,7 +27,7 @@ export class StatusRack {
   readonly host = input.required<HostInfo>();
   readonly uptimeSeconds = input.required<number>();
   readonly memoryBytes = input.required<number>();
-  /** The realtime connection is up: the server's light pulses with each sample. */
+  /** The realtime connection is up: the server's light is on. */
   readonly live = input.required<boolean>();
 
   private readonly translator = inject(Translator);

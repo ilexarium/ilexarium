@@ -59,7 +59,7 @@ describe('ItemCard', () => {
     expect(el.textContent).toContain(formatBytes(718e3));
   });
 
-  it('pulses while it is backed up, says a failure and its reason', async () => {
+  it('says Running while it is backed up, says a failure and its reason', async () => {
     const { fixture, el } = await render();
     fixture.componentInstance.backingUp.set(true);
     await fixture.whenStable();

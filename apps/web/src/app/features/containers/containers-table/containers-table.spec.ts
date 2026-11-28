@@ -366,17 +366,16 @@ describe('ContainersTable', () => {
     expect(el.querySelector('ilex-sparkline')).toBeNull();
   });
 
-  it('pulses the dot of a running container (with motion allowed), not a stopped or unhealthy one', async () => {
+  it('colours each container dot by its state, and none of them moves', async () => {
     const { el } = await render(snapshot(web, stopped, sick));
     const dots = [...el.querySelectorAll('tbody tr [aria-hidden="true"].rounded-full')].map(
       (dot) => dot.className,
     );
     // By name: db (unhealthy), jellyfin, old-app.
     expect(dots[0]).toContain('text-light-fail');
-    expect(dots[0]).not.toContain('animate-light-pulse');
     expect(dots[1]).toContain('text-light-ok');
-    expect(dots[1]).toContain('motion-safe:animate-light-pulse');
-    expect(dots[2]).not.toContain('animate-light-pulse');
+    expect(dots[2]).toContain('text-muted-foreground');
+    for (const dot of dots) expect(dot).not.toContain('animate');
   });
 
   it('has a card per container below extra-large screens, and a table from there up', async () => {
