@@ -40,3 +40,10 @@ export interface ComposeCheckAnswer {
   volumes: { key: string; name: string | null; external: boolean }[];
   templates: string[];
 }
+
+/** An app's own icon as stored (`AppIcons`). */
+export interface StoredAppIcon {
+  bytes: Uint8Array;
+  type: string;
+  updatedAt: Date;
+}

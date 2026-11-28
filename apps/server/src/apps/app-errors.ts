@@ -23,6 +23,7 @@ const STATUS: Record<AppErrorCode, HttpStatus> = {
   [APP_ERROR_CODES.pathProtected]: HttpStatus.FORBIDDEN,
   [APP_ERROR_CODES.folderUnsafe]: HttpStatus.FORBIDDEN,
   [APP_ERROR_CODES.folderMismatch]: HttpStatus.CONFLICT,
+  [APP_ERROR_CODES.notInDocker]: HttpStatus.NOT_FOUND,
   [APP_ERROR_CODES.failed]: HttpStatus.BAD_GATEWAY,
 };
 

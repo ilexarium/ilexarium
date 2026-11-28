@@ -33,6 +33,7 @@ import { LinuxSessions } from '../linux-sessions/linux-sessions.js';
 import type { LinuxActor } from '../linux-sessions/linux-sessions.model.js';
 import type { Sftp } from '../linux-sessions/sftp.js';
 import { appError, helperError } from './app-errors.js';
+import { AppIcons } from './app-icons.js';
 import { AppTasks } from './app-tasks.js';
 import {
   COMPOSE_FILE,
@@ -78,6 +79,7 @@ export class AppManager {
     private readonly linuxSessions: LinuxSessions,
     private readonly appTasks: AppTasks,
     private readonly auditService: AuditService,
+    private readonly appIcons: AppIcons,
   ) {}
 
   /** The apps Docker knows, and with a Linux session those in `~/apps` that don't run. */
@@ -394,6 +396,10 @@ export class AppManager {
           posix.join(folder, ILEX_DIR),
         ]);
         await this.removeIfEmpty(sftp, folder, folders, mounts.folders);
+        // A leftover icon is no reason to call the deletion failed.
+        await this.appIcons.forget(name).catch((error: Error) => {
+          this.logger.warn(`app icon of ${name} not forgotten: ${error.message}`);
+        });
       }
       return null;
     });
