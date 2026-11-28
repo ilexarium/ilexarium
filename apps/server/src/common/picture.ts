@@ -1,5 +1,5 @@
-import { PNG_SIGNATURE } from './profile.constants.js';
-import type { PictureInfo } from './profile.model.js';
+import { PNG_SIGNATURE } from './picture.constants.js';
+import type { PictureInfo } from './common.model.js';
 
 /**
  * What a picture is, judged by its bytes alone (never a name or a header the browser sent): a

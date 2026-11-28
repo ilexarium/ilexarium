@@ -19,7 +19,7 @@ import type { Request, Response } from 'express';
 import { CHANGE_LIMIT } from './profile.constants.js';
 import { AvatarQueryDto, ProfileUpdateDto } from './profile.dto.js';
 import { invalidPicture, pictureTooLarge, ProfileService } from './profile.service.js';
-import { readBody } from './read-body.js';
+import { readBody } from '../common/read-body.js';
 
 /** Changes to the signed-in person's profile; reading it is `GET /api/auth/me`. */
 @Controller('profile')

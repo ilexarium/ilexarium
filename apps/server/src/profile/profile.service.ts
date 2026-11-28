@@ -8,7 +8,7 @@ import {
 import { AuditService } from '../audit/audit.service.js';
 import type { ProfileFields, StoredAvatar } from '../users/users.model.js';
 import { UsersService } from '../users/users.service.js';
-import { inspectPicture } from './profile-picture.js';
+import { inspectPicture } from '../common/picture.js';
 import type { ProfileActor } from './profile.model.js';
 
 /**
