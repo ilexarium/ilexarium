@@ -11,7 +11,7 @@ import { PrismaService } from '../src/prisma/prisma.service.js';
 import { type SignedIn, signIn, testHasher } from './realtime-client.js';
 
 const picture = (name: string) =>
-  readFileSync(new URL(`../src/profile/testdata/${name}`, import.meta.url));
+  readFileSync(new URL(`../src/common/testdata/${name}`, import.meta.url));
 
 describe('profile (e2e)', () => {
   let app: NestExpressApplication;

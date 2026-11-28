@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { inspectPicture } from './profile-picture.js';
+import { inspectPicture } from './picture.js';
 
 /** Real files: canvas-* made by Chromium's canvas (what the app uploads), the rest by ffmpeg. */
 const file = (name: string) => readFileSync(new URL(`./testdata/${name}`, import.meta.url));

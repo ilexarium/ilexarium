@@ -14,7 +14,7 @@ const USER: PublicUser = {
   avatar: null,
 };
 const actor = { user: USER, ip: '127.0.0.1' };
-const file = (name: string) => readFileSync(new URL(`./testdata/${name}`, import.meta.url));
+const file = (name: string) => readFileSync(new URL(`../common/testdata/${name}`, import.meta.url));
 
 function setup() {
   const users = {
