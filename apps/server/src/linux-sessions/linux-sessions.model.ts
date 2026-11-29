@@ -51,7 +51,7 @@ export type HelperAnswer =
 
 /** Why root's SFTP didn't open. */
 export type RootSftpFailure =
-  'password_required' | 'wrong_password' | 'not_allowed' | 'timed_out' | 'failed';
+  'password_required' | 'wrong_password' | 'not_allowed' | 'not_found' | 'timed_out' | 'failed';
 
 /** Why a Linux session closed. */
 export type LinuxCloseReason =

@@ -36,21 +36,36 @@ export class RootSftpError extends Error {
 
 /**
  * SFTP as root on the account's SSH connection, through its own sudo: without a password first
- * (sudo that needs none), then with it. Fails with a `RootSftpError`; the password is written once,
- * to sudo, and kept nowhere.
+ * (sudo that needs none), then with it; the next known path while sudo finds no sftp-server.
+ * Fails with a `RootSftpError`; the password is written only to sudo, and kept nowhere.
  */
 export async function openRootSftp(client: Client, password: string): Promise<SFTPWrapper> {
+  let notFound: RootSftpError | undefined;
+  for (const commands of ROOT_SFTP_COMMANDS) {
+    try {
+      return await openWithSudo(client, commands, password);
+    } catch (error) {
+      if (!(error instanceof RootSftpError && error.reason === 'not_found')) throw error;
+      notFound = error;
+    }
+  }
+  throw notFound ?? new RootSftpError('not_found', 'no sftp-server path known');
+}
+
+async function openWithSudo(
+  client: Client,
+  commands: (typeof ROOT_SFTP_COMMANDS)[number],
+  password: string,
+): Promise<SFTPWrapper> {
   try {
-    return await attempt(client, null);
+    return await attempt(client, commands.withoutPassword, null);
   } catch (error) {
     if (!(error instanceof RootSftpError && error.reason === 'password_required')) throw error;
-    return attempt(client, password);
+    return attempt(client, commands.withPassword, password);
   }
 }
 
-function attempt(client: Client, password: string | null): Promise<SFTPWrapper> {
-  const command =
-    password === null ? ROOT_SFTP_COMMANDS.withoutPassword : ROOT_SFTP_COMMANDS.withPassword;
+function attempt(client: Client, command: string, password: string | null): Promise<SFTPWrapper> {
   return new Promise((resolve, reject) => {
     client.exec(command, (error: Error | undefined, channel: ClientChannel) => {
       if (error) return reject(new RootSftpError('failed', error.message));
@@ -73,6 +88,7 @@ function attempt(client: Client, password: string | null): Promise<SFTPWrapper> 
         if (ROOT_SFTP_MESSAGES.passwordRequired.test(said)) fail('password_required', said.trim());
         else if (ROOT_SFTP_MESSAGES.wrongPassword.test(said)) fail('wrong_password', said.trim());
         else if (ROOT_SFTP_MESSAGES.notAllowed.test(said)) fail('not_allowed', said.trim());
+        else if (ROOT_SFTP_MESSAGES.notFound.test(said)) fail('not_found', said.trim());
       });
       if (password !== null) channel.write(`${password}\n`);
 
