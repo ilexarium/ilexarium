@@ -33,6 +33,9 @@ import type { Connection, RealtimeOptions } from './realtime.model.js';
  *   `4401`. This catches sessions that end without a sign-out event (expiry). It only reads: an
  *   open tab is no activity, so a session left open still idles out. (Every message is also checked
  *   by the global authentication guard.)
+ * - **Heartbeat** — every admitted socket is pinged every `heartbeatMs` (browsers answer by
+ *   themselves); one still silent at the next ping is terminated, which ends its subscriptions
+ *   through the gateway's disconnect like any close.
  *
  * Nest starts delivering messages before the async connection hook finishes, so message handling
  * waits for {@link admitted} — otherwise a cross-site page could subscribe in that gap.
@@ -44,6 +47,9 @@ export class RealtimeConnections implements OnModuleInit, OnModuleDestroy {
   private readonly connections = new Map<WebSocket, Connection>();
   private signOuts?: Subscription;
   private recheckTimer?: NodeJS.Timeout;
+  private heartbeatTimer?: NodeJS.Timeout;
+  /** Pinged and not answered yet. */
+  private readonly unanswered = new Set<WebSocket>();
   /** A re-check still going: the next tick is skipped (a slow session store mustn't pile them up). */
   private rechecking = false;
 
@@ -60,6 +66,8 @@ export class RealtimeConnections implements OnModuleInit, OnModuleDestroy {
       .subscribe((event) => this.closeSignedOut(event));
     this.recheckTimer = setInterval(() => this.recheckAll(), this.realtimeOptions.sessionRecheckMs);
     this.recheckTimer.unref();
+    this.heartbeatTimer = setInterval(() => this.heartbeat(), this.realtimeOptions.heartbeatMs);
+    this.heartbeatTimer.unref();
   }
 
   /** Call synchronously when the socket opens, before any message can arrive. Never rejects. */
@@ -82,6 +90,7 @@ export class RealtimeConnections implements OnModuleInit, OnModuleDestroy {
   /** Forgets a closed socket. Idempotent. */
   release(client: WebSocket): void {
     this.connections.delete(client);
+    this.unanswered.delete(client);
   }
 
   /** Closes for a policy violation (e.g. message flooding). */
@@ -99,7 +108,9 @@ export class RealtimeConnections implements OnModuleInit, OnModuleDestroy {
   onModuleDestroy(): void {
     this.signOuts?.unsubscribe();
     clearInterval(this.recheckTimer);
+    clearInterval(this.heartbeatTimer);
     this.connections.clear();
+    this.unanswered.clear();
   }
 
   private async check(client: WebSocket, request: IncomingMessage): Promise<Connection | null> {
@@ -129,7 +140,20 @@ export class RealtimeConnections implements OnModuleInit, OnModuleDestroy {
       ),
     };
     this.connections.set(client, connection);
+    client.on('pong', () => this.unanswered.delete(client));
     return connection;
+  }
+
+  private heartbeat(): void {
+    for (const client of this.connections.keys()) {
+      if (this.unanswered.has(client)) {
+        client.terminate();
+        this.release(client);
+      } else if (client.readyState === WebSocket.OPEN) {
+        this.unanswered.add(client);
+        client.ping();
+      }
+    }
   }
 
   /** A token-family sign-out (no session id) concerns no socket: they all use session cookies. */

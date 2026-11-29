@@ -11,12 +11,28 @@ const request = (origin = `https://${HOST}`) =>
   ({ headers: { origin, host: HOST } }) as unknown as IncomingMessage;
 
 function socket() {
+  const listeners = new Map<string, () => void>();
   const client = {
     readyState: 1,
     closedWith: null as number | null,
+    pings: 0,
+    terminated: false,
+    /** Answers pings like a browser does; false: gone without a close. */
+    answers: true,
     close(code: number) {
       client.readyState = 3;
       client.closedWith = code;
+    },
+    on(event: string, listener: () => void) {
+      listeners.set(event, listener);
+    },
+    ping() {
+      client.pings++;
+      if (client.answers) listeners.get('pong')?.();
+    },
+    terminate() {
+      client.readyState = 3;
+      client.terminated = true;
     },
   };
   return client;
@@ -124,7 +140,7 @@ describe('RealtimeConnections', () => {
     await vi.advanceTimersByTimeAsync(DEFAULT_REALTIME_OPTIONS.sessionRecheckMs);
     expect(ended.client.closedWith).toBe(WS_CLOSE_CODES.sessionEnded);
     expect(kept.client.closedWith).toBeNull();
-    expect(vi.getTimerCount()).toBe(1);
+    expect(vi.getTimerCount()).toBe(2); // the re-check and the heartbeat
 
     connections.onModuleDestroy();
     expect(vi.getTimerCount()).toBe(0);
@@ -152,5 +168,33 @@ describe('RealtimeConnections', () => {
     await vi.advanceTimersByTimeAsync(DEFAULT_REALTIME_OPTIONS.sessionRecheckMs * 3);
     expect(list).toHaveBeenCalledTimes(1);
     finish();
+  });
+
+  it('pings every socket; one silent until the next ping is dropped, the others kept', async () => {
+    vi.useFakeTimers();
+    const { connections, open } = setUp();
+    const answering = await open('s1');
+    const gone = await open('s2');
+    gone.client.answers = false;
+
+    await vi.advanceTimersByTimeAsync(DEFAULT_REALTIME_OPTIONS.heartbeatMs);
+    expect([answering.client.pings, gone.client.pings]).toEqual([1, 1]);
+    expect(gone.client.terminated).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(DEFAULT_REALTIME_OPTIONS.heartbeatMs);
+    expect(gone.client.terminated).toBe(true);
+    expect(await connections.admitted(gone.client as unknown as WebSocket)).toBeNull();
+    expect(answering.client.terminated).toBe(false);
+    expect(answering.client.pings).toBe(2);
+  });
+
+  it('pings no socket that was refused or released', async () => {
+    vi.useFakeTimers();
+    const { connections, open } = setUp();
+    const refused = await open(null);
+    const released = await open('s1');
+    connections.release(released.client as unknown as WebSocket);
+    await vi.advanceTimersByTimeAsync(DEFAULT_REALTIME_OPTIONS.heartbeatMs * 2);
+    expect([refused.client.pings, released.client.pings]).toEqual([0, 0]);
   });
 });

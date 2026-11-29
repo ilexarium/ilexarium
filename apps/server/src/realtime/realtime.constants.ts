@@ -10,6 +10,7 @@ export const DEFAULT_REALTIME_OPTIONS: RealtimeOptions = {
   messageLimit: 20,
   messageWindowMs: 10_000,
   sessionRecheckMs: 30_000,
+  heartbeatMs: 30_000,
 };
 
 /** RFC 6455 §7.4.1. */

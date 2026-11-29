@@ -16,6 +16,12 @@ export interface RealtimeOptions {
   messageWindowMs: number;
   /** How often an open connection's session is checked again (besides on every message). */
   sessionRecheckMs: number;
+  /**
+   * How often every socket is pinged; one that hasn't answered the previous ping is dropped. A
+   * socket gone without a close (a laptop asleep, a dropped network) would otherwise keep its
+   * topics collecting until the system's TCP timeout, many minutes later.
+   */
+  heartbeatMs: number;
 }
 
 /**

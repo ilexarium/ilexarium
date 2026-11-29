@@ -35,6 +35,7 @@ const OPTIONS: RealtimeOptions = {
   maxConnectionsPerSession: 2,
   messageLimit: 5,
   sessionRecheckMs: 300,
+  heartbeatMs: 200,
 };
 const POLICY_VIOLATION = 1008;
 const MESSAGE_TOO_BIG = 1009;
@@ -105,11 +106,13 @@ describe('realtime WebSocket (e2e)', () => {
   function connect({
     origin = `http://${host}`,
     withCookie = cookie,
-  }: { origin?: string | null; withCookie?: string | null } = {}): Client {
+    autoPong = true,
+  }: { origin?: string | null; withCookie?: string | null; autoPong?: boolean } = {}): Client {
     const headers: Record<string, string> = {};
     if (withCookie) headers.Cookie = withCookie;
     const socket = new WebSocket(`ws://${host}${REALTIME_PATH}`, {
       headers,
+      autoPong,
       ...(origin !== null && { origin }),
     });
     const client = new Client(socket);
@@ -252,6 +255,20 @@ describe('realtime WebSocket (e2e)', () => {
       await b.closed;
       await vi.waitFor(() => expect(source.publish).toBeNull());
       expect(source.starts).toBe(1);
+    });
+
+    it('drops a socket that stops answering pings, and stops collecting for it', async () => {
+      const kept = await connected(connect());
+      const gone = await connected(connect({ autoPong: false }));
+      gone.send({ event: 'subscribe', data: { topic: 'system' } });
+      await gone.received(1);
+
+      // Dropped without a close frame, as a vanished connection would be.
+      expect((await gone.closed).code).toBe(1006);
+      await vi.waitFor(() => expect(source.publish).toBeNull());
+      expect(kept.socket.readyState).toBe(WebSocket.OPEN);
+      await new Promise((resolve) => setTimeout(resolve, OPTIONS.heartbeatMs * 3));
+      expect(kept.socket.readyState).toBe(WebSocket.OPEN);
     });
   });
 
