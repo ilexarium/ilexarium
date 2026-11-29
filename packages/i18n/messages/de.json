@@ -264,6 +264,7 @@
     "file_too_large": "Zu groß (höchstens 10 GB pro Datei).",
     "not_previewable": "Vorschau nur für PNG-, JPEG-, WebP- und GIF-Bilder.",
     "not_text": "Diese Datei ist kein Text.",
+    "download_busy": "Ein Ordner wird schon heruntergeladen. Warte, bis er fertig ist, und versuche es dann noch einmal.",
     "file_operation_failed": "Der Rechner hat es abgelehnt (volle Festplatte oder ein Ordner, der nicht leer ist?).",
     "invalid_picture": "Das Bild konnte nicht verwendet werden. Wähle ein anderes JPEG-, PNG- oder WebP-Bild.",
     "picture_too_large": "Das Bild ist zu groß.",

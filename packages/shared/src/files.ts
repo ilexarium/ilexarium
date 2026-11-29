@@ -66,6 +66,8 @@ export const FILES_ERROR_CODES = {
   notPreviewable: 'not_previewable',
   /** The text preview: the file is binary. */
   notText: 'not_text',
+  /** A folder download is already running for this sign-in: one at a time. */
+  downloadBusy: 'download_busy',
   /** Anything else the SSH server refused (a full disk, a folder not empty, …). */
   failed: 'file_operation_failed',
 } as const;
