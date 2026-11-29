@@ -12,11 +12,11 @@ const OUT = new URL('../../brand/', import.meta.url).pathname;
 mkdirSync(OUT, { recursive: true });
 
 const COLOR = {
-  primary: '#544ccb', // Indigo violet, light
-  primaryDark: '#a8afff', // Indigo violet, dark (lavender)
-  text: '#151628',
-  textDark: '#f2f3f9',
-  onPrimary: '#f8faff',
+  primary: '#3a6a45', // Sage, light
+  primaryDark: '#9ccca4', // Sage, dark
+  text: '#181818',
+  textDark: '#ebebeb',
+  onPrimary: '#f7f7f7',
 };
 
 // On the 64 grid: a terminal screen with its top corner cut, a prompt cut out of it, on two server
@@ -66,7 +66,7 @@ const lockup = (markFill, textFill, title) =>
     title,
   );
 
-// The app icon: the mark in white on an Indigo violet tile.
+// The app icon: the mark in white on a sage tile.
 const tile = (rx = 15) => `<rect width="64" height="64" rx="${rx}" fill="${COLOR.primary}"/>`;
 const centred = (scale) =>
   `translate(${(32 - 32 * scale).toFixed(2)} ${(32 - 34 * scale).toFixed(2)}) scale(${scale})`;
@@ -75,7 +75,7 @@ const appIcon = tile() + `<g transform="${centred(0.8)}">${markPath(COLOR.onPrim
 const maskable = `<rect width="64" height="64" fill="${COLOR.primary}"/><g transform="${centred(0.68)}">${markPath(COLOR.onPrimary)}</g>`;
 // GitHub's profile picture: a full square too — sites round the corners themselves, and a tile's own transparent corners show through theirs.
 const avatar = `<rect width="64" height="64" fill="${COLOR.primary}"/><g transform="${centred(0.72)}">${markPath(COLOR.onPrimary)}</g>`;
-// Lavender where the browser is dark, so the mark stays visible on a dark tab bar.
+// Light sage where the browser is dark, so the mark stays visible on a dark tab bar.
 const favicon = `<style>path{fill:${COLOR.primary}}@media (prefers-color-scheme:dark){path{fill:${COLOR.primaryDark}}}</style><path fill-rule="evenodd" d="${SMALL_D}"/>`;
 
 const files = {
@@ -115,7 +115,7 @@ await png(svg('0 0 64 64', maskable, 'Ilexarium'), 512, 'icon-maskable-512.png')
 await png(iconSvg, 500, 'ilexarium-avatar.png');
 await png(svg('0 0 64 64', avatar, 'Ilexarium'), 500, 'ilexarium-avatar-github.png');
 
-// favicon.ico: the small-size version at exactly 1×, 2× and 3× its grid (the ICO has no dark mode: violet).
+// favicon.ico: the small-size version at exactly 1×, 2× and 3× its grid (the ICO has no dark mode: the light sage).
 const ico16 = await png(files['favicon.svg'], 16);
 const ico32 = await png(files['favicon.svg'], 32);
 const ico48 = await png(files['favicon.svg'], 48);
