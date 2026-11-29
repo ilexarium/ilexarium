@@ -1,7 +1,6 @@
 import { computed, effect, inject, untracked } from '@angular/core';
 import { signalStore, withHooks, withMethods } from '@ngrx/signals';
 import { BackupsStore } from '../../../../core/backups/backups-store';
-import { MonitoringStore } from '../../../../core/monitoring/monitoring-store';
 import { withBackupHistory } from './with-backup-history';
 import { withBackupItems } from './with-backup-items';
 import { withBackupPlan } from './with-backup-plan';
@@ -32,40 +31,33 @@ export const BackupsPageStore = signalStore(
       store.loadRecovery();
     },
   })),
-  withHooks(
-    (store, monitoringStore = inject(MonitoringStore), backupsStore = inject(BackupsStore)) => {
-      let stop: (() => void) | null = null;
-      return {
-        onInit() {
-          stop = monitoringStore.watch(['containers']);
-          store.load();
-          // What the topic says changed (a run ended, a restore moved on, setup elsewhere): reload.
-          // The key is a string, so the effect runs only when it really changes.
-          const changes = computed(() => {
-            const status = backupsStore.status();
-            return status
-              ? [
-                  status.configured,
-                  status.lastRun?.id,
-                  status.lastRun?.status,
-                  status.restore?.id,
-                  status.restore?.status,
-                  status.running?.runId,
-                ].join('|')
-              : null;
-          });
-          let seen: string | null = null;
-          effect(() => {
-            const key = changes();
-            if (key === null || key === seen) return;
-            if (seen !== null) untracked(() => store.reload());
-            seen = key;
-          });
-        },
-        onDestroy() {
-          stop?.();
-        },
-      };
-    },
-  ),
+  withHooks((store, backupsStore = inject(BackupsStore)) => {
+    return {
+      onInit() {
+        store.load();
+        // What the topic says changed (a run ended, a restore moved on, setup elsewhere): reload.
+        // The key is a string, so the effect runs only when it really changes.
+        const changes = computed(() => {
+          const status = backupsStore.status();
+          return status
+            ? [
+                status.configured,
+                status.lastRun?.id,
+                status.lastRun?.status,
+                status.restore?.id,
+                status.restore?.status,
+                status.running?.runId,
+              ].join('|')
+            : null;
+        });
+        let seen: string | null = null;
+        effect(() => {
+          const key = changes();
+          if (key === null || key === seen) return;
+          if (seen !== null) untracked(() => store.reload());
+          seen = key;
+        });
+      },
+    };
+  }),
 );

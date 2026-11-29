@@ -190,16 +190,9 @@ export const ContainersPageStore = signalStore(
       ),
     }),
   ),
-  withHooks((store, monitoringStore = inject(MonitoringStore)) => {
-    let stop: (() => void) | null = null;
-    return {
-      onInit() {
-        stop = monitoringStore.watch(['containers']);
-        store.loadCleanup();
-      },
-      onDestroy() {
-        stop?.();
-      },
-    };
-  }),
+  withHooks((store) => ({
+    onInit() {
+      store.loadCleanup();
+    },
+  })),
 );

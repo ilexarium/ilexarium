@@ -18,6 +18,7 @@ import { fakeAuthApi, OWNER } from '../../../core/auth/testing';
 import { BackupsApi } from '../../../core/backups/backups-api';
 import { BackupsStore } from '../../../core/backups/backups-store';
 import { ContainersApi } from '../../../core/containers/containers-api';
+import { MonitoringStore } from '../../../core/monitoring/monitoring-store';
 import { RealtimeService } from '../../../core/realtime/realtime-service';
 import { fakeSockets } from '../../../core/realtime/testing';
 import { DashboardPage } from './dashboard-page';
@@ -128,6 +129,8 @@ async function render() {
   });
   await TestBed.inject(AuthStore).load();
   TestBed.inject(RealtimeService).connect();
+  // The shell's part: the live monitoring, followed for the whole session.
+  TestBed.inject(MonitoringStore).watch();
   const socket = sockets.latest();
   socket.open();
   // The shell follows these all session.
@@ -175,11 +178,8 @@ async function allFine(receive: (message: unknown) => Promise<void>) {
 describe('DashboardPage', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it('follows the live data, and waits before saying anything about the server', async () => {
-    const { el, socket, headline } = await render();
-    for (const topic of ['system', 'containers']) {
-      expect(socket.sent).toContainEqual({ event: 'subscribe', data: { topic } });
-    }
+  it('waits before saying anything about the server', async () => {
+    const { el, headline } = await render();
     expect(headline()).toBe('Checking your server…');
     expect(el.querySelector('[role="status"][aria-label]')!.getAttribute('aria-label')).toBe(
       'Loading server data',

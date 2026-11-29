@@ -8,6 +8,7 @@ import { testApp, testContainer, testStarted, testTask } from '../../../core/app
 import { AuthStore } from '../../../core/auth/auth-store';
 import { fakeAuthApi, OWNER } from '../../../core/auth/testing';
 import { LinuxSessionStore } from '../../../core/linux/linux-session-store';
+import { MonitoringStore } from '../../../core/monitoring/monitoring-store';
 import { RealtimeService } from '../../../core/realtime/realtime-service';
 import { fakeSockets } from '../../../core/realtime/testing';
 import { AppsPage } from './apps-page';
@@ -57,6 +58,8 @@ async function render(withoutContainers = [testApp('notes', { state: 'none', con
   });
   await TestBed.inject(AuthStore).load();
   TestBed.inject(RealtimeService).connect();
+  // The shell's part: the live monitoring, followed for the whole session.
+  TestBed.inject(MonitoringStore).watch();
   const socket = sockets.latest();
   socket.open();
   const fixture = TestBed.createComponent(AppsPage);
@@ -74,7 +77,6 @@ describe('AppsPage', () => {
 
   it('waits for the containers, then lists each Compose project — the platform’s own and loose containers left out', async () => {
     const { el, socket, receive } = await render();
-    expect(socket.sent).toContainEqual({ event: 'subscribe', data: { topic: 'containers' } });
     expect(el.querySelector('[role="status"]')).not.toBeNull();
     await receive({
       event: 'containers:snapshot',

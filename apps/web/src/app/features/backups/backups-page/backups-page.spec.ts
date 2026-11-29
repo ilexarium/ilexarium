@@ -16,6 +16,7 @@ import { AuthStore } from '../../../core/auth/auth-store';
 import { fakeAuthApi, OWNER } from '../../../core/auth/testing';
 import { BackupsApi } from '../../../core/backups/backups-api';
 import { BackupsStore } from '../../../core/backups/backups-store';
+import { MonitoringStore } from '../../../core/monitoring/monitoring-store';
 import { RealtimeService } from '../../../core/realtime/realtime-service';
 import { fakeSockets } from '../../../core/realtime/testing';
 import { AppsApi } from '../../../core/apps/apps-api';
@@ -203,6 +204,8 @@ async function render(
   });
   await TestBed.inject(AuthStore).load();
   TestBed.inject(RealtimeService).connect();
+  // The shell's part: the live monitoring, followed for the whole session.
+  TestBed.inject(MonitoringStore).watch();
   const socket = sockets.latest();
   socket.open();
   // The shell follows the backups topic all session long.

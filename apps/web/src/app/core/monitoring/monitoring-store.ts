@@ -3,7 +3,6 @@ import { patchState, signalStore, withHooks, withMethods, withState } from '@ngr
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import {
   type ContainerHistoryPoint,
-  type RealtimeTopic,
   type ContainersSnapshot,
   type ContainersUpdate,
   HISTORY_WINDOW_MS,
@@ -64,7 +63,11 @@ export function applyContainersUpdate(
   return { dockerAvailable: true, containers: update.containers, history };
 }
 
-/** Global, so returning to the dashboard shows the last values at once (a fresh snapshot follows). */
+/**
+ * Global and followed for the whole session, not per page: a page opened (or opened again) shows
+ * the current values and full lines at once. The topics stop with the socket while the tab is
+ * hidden, as all of them do.
+ */
 export const MonitoringStore = signalStore(
   { providedIn: 'root' },
   withState<MonitoringState>(initialState),
@@ -94,10 +97,9 @@ export const MonitoringStore = signalStore(
         ),
       ),
 
-      watch(topics: readonly RealtimeTopic[]): () => void {
-        const stops: (() => void)[] = [];
-        if (topics.includes('system')) stops.push(watchSystem());
-        if (topics.includes('containers')) stops.push(watchContainers());
+      /** Both topics until the returned function is called; the shell watches for the session. */
+      watch(): () => void {
+        const stops = [watchSystem(), watchContainers()];
         return () => {
           for (const stop of stops) stop();
         };

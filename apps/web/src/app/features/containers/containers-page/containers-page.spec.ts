@@ -6,6 +6,7 @@ import { toast } from '@spartan-ng/brain/sonner';
 import { of, throwError } from 'rxjs';
 import { AuthStore } from '../../../core/auth/auth-store';
 import { fakeAuthApi, OWNER } from '../../../core/auth/testing';
+import { MonitoringStore } from '../../../core/monitoring/monitoring-store';
 import { RealtimeService } from '../../../core/realtime/realtime-service';
 import { fakeSockets } from '../../../core/realtime/testing';
 import { ContainersApi } from '../../../core/containers/containers-api';
@@ -58,6 +59,8 @@ async function render(cleanup: DockerCleanup | null = CLEANUP) {
   });
   await TestBed.inject(AuthStore).load();
   TestBed.inject(RealtimeService).connect();
+  // The shell's part: the live monitoring, followed for the whole session.
+  TestBed.inject(MonitoringStore).watch();
   const socket = sockets.latest();
   socket.open();
   const fixture = TestBed.createComponent(ContainersPage);
@@ -72,11 +75,11 @@ const button = (root: ParentNode, text: string) =>
   )!;
 
 describe('ContainersPage', () => {
-  it('subscribes to the containers topic only, until it is left', async () => {
+  it('leaves the live data to the shell: nothing unsubscribed when it is left', async () => {
     const { fixture, socket } = await render();
-    expect(socket.sent).toEqual([{ event: 'subscribe', data: { topic: 'containers' } }]);
+    const sent = socket.sent.length;
     fixture.destroy();
-    expect(socket.sent.at(-1)).toEqual({ event: 'unsubscribe', data: { topic: 'containers' } });
+    expect(socket.sent.slice(sent)).toEqual([]);
   });
 
   it('runs the action chosen in the table through the actions store', async () => {

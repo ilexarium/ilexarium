@@ -232,22 +232,19 @@ export const DashboardPageStore = signalStore(
       ),
     }),
   ),
-  withHooks(
-    (store, monitoringStore = inject(MonitoringStore), backupsStore = inject(BackupsStore)) => {
-      const stops: (() => void)[] = [];
-      return {
-        onInit() {
-          stops.push(monitoringStore.watch(['system', 'containers']));
-          store.loadRuns(store.runsKey);
-          store.loadPlan(backupsStore.configured);
-          store.loadActivity(store.activityKey);
-          const clock = setInterval(() => patchState(store, { now: Date.now() }), CLOCK_MS);
-          stops.push(() => clearInterval(clock));
-        },
-        onDestroy() {
-          for (const stop of stops) stop();
-        },
-      };
-    },
-  ),
+  withHooks((store, backupsStore = inject(BackupsStore)) => {
+    const stops: (() => void)[] = [];
+    return {
+      onInit() {
+        store.loadRuns(store.runsKey);
+        store.loadPlan(backupsStore.configured);
+        store.loadActivity(store.activityKey);
+        const clock = setInterval(() => patchState(store, { now: Date.now() }), CLOCK_MS);
+        stops.push(() => clearInterval(clock));
+      },
+      onDestroy() {
+        for (const stop of stops) stop();
+      },
+    };
+  }),
 );

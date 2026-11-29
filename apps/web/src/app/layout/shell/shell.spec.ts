@@ -41,6 +41,7 @@ async function render(url = '/') {
             { path: 'settings/notifications', title: 'pages.notifications', component: Page },
           ],
         },
+        { path: 'login', component: Page },
       ]),
       { provide: TitleStrategy, useExisting: PageTitleStrategy },
       fake.provider,
@@ -69,6 +70,25 @@ describe('Shell (app layout)', () => {
   it('asks once for the machine, for the kernel in the top bar', async () => {
     const { host } = await render();
     expect(host).toHaveBeenCalledTimes(1);
+  });
+
+  it('follows the session-wide topics from page to page, and stops them with the shell', async () => {
+    const { harness, sockets } = await render();
+    const socket = sockets.latest();
+    socket.open();
+    const topics = (event: string) =>
+      (socket.sent as { event: string; data: { topic: string } }[])
+        .filter((m) => m.event === event)
+        .map((m) => m.data.topic);
+    expect(topics('subscribe').sort()).toEqual(
+      ['alerts', 'backups', 'containers', 'system', 'updates'].sort(),
+    );
+    await harness.navigateByUrl('/containers');
+    await harness.navigateByUrl('/');
+    expect(topics('unsubscribe')).toEqual([]);
+
+    await harness.navigateByUrl('/login');
+    expect(topics('unsubscribe').sort()).toEqual(topics('subscribe').sort());
   });
 
   let restoreScreen: (() => void) | null = null;

@@ -11,6 +11,7 @@ import { AuthStore } from '../../../core/auth/auth-store';
 import { fakeAuthApi, OWNER } from '../../../core/auth/testing';
 import { BackupsApi } from '../../../core/backups/backups-api';
 import { LinuxSessionStore } from '../../../core/linux/linux-session-store';
+import { MonitoringStore } from '../../../core/monitoring/monitoring-store';
 import { RealtimeService } from '../../../core/realtime/realtime-service';
 import { fakeSockets } from '../../../core/realtime/testing';
 import { APP_ICON_ENCODER } from '../app-icon-dialog/app-icon-encoder';
@@ -80,6 +81,8 @@ async function setup({ signedIn = true, withContainers = true, withIcon = false 
   });
   await TestBed.inject(AuthStore).load();
   TestBed.inject(RealtimeService).connect();
+  // The shell's part: the live monitoring, followed for the whole session.
+  TestBed.inject(MonitoringStore).watch();
   const socket = sockets.latest();
   socket.open();
   const harness = await RouterTestingHarness.create();

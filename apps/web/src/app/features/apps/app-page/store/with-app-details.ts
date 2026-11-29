@@ -3,7 +3,6 @@ import {
   patchState,
   signalStoreFeature,
   withComputed,
-  withHooks,
   withMethods,
   withProps,
   withState,
@@ -177,16 +176,5 @@ export function withAppDetails() {
         ),
       ),
     })),
-    withHooks((_store, monitoringStore = inject(MonitoringStore)) => {
-      let stop: (() => void) | undefined;
-      return {
-        onInit() {
-          stop = monitoringStore.watch(['containers']);
-        },
-        onDestroy() {
-          stop?.();
-        },
-      };
-    }),
   );
 }

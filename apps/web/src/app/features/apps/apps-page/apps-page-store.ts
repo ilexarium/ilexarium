@@ -205,24 +205,12 @@ export const AppsPageStore = signalStore(
     }),
   ),
   withHooks(
-    (
-      store,
-      monitoringStore = inject(MonitoringStore),
-      linuxSessionStore = inject(LinuxSessionStore),
-      appsStore = inject(AppsStore),
-    ) => {
-      let stop: (() => void) | undefined;
-      return {
-        onInit() {
-          stop = monitoringStore.watch(['containers']);
-          appsStore.loadIcons();
-          linuxSessionStore.check();
-          store._loadWithoutContainers();
-        },
-        onDestroy() {
-          stop?.();
-        },
-      };
-    },
+    (store, linuxSessionStore = inject(LinuxSessionStore), appsStore = inject(AppsStore)) => ({
+      onInit() {
+        appsStore.loadIcons();
+        linuxSessionStore.check();
+        store._loadWithoutContainers();
+      },
+    }),
   ),
 );
