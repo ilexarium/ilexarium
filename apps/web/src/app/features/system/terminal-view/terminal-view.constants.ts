@@ -13,15 +13,15 @@ export const FONT_WAIT_MS = 2000;
 /** Fixed palettes (xterm needs plain colours; the app's tokens are oklch): the theme's text and primary as hex. */
 export const LIGHT: ITheme = {
   background: '#ffffff',
-  foreground: '#151628',
-  cursor: '#544ccb',
-  selectionBackground: '#d5daff',
+  foreground: '#181818',
+  cursor: '#3a6a45',
+  selectionBackground: '#cce6d0',
 };
 export const DARK: ITheme = {
-  background: '#0e0e12',
-  foreground: '#f2f3f9',
-  cursor: '#a8afff',
-  selectionBackground: '#2f2b3b',
+  background: '#0e0e0e',
+  foreground: '#ebebeb',
+  cursor: '#9ccca4',
+  selectionBackground: '#28372b',
 };
 
 /** What the phone key bar's keys send. */

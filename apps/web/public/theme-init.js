@@ -13,5 +13,5 @@
   document.documentElement.classList.toggle('dark', dark);
   // The browser bar's colour: the top bar's (THEME_COLORS in theme.constants.ts).
   var meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', dark ? '#131217' : '#27262b');
+  if (meta) meta.setAttribute('content', dark ? '#111111' : '#252525');
 })();

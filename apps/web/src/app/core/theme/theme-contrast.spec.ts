@@ -19,6 +19,9 @@ const TEXT_PAIRS: [text: string, background: string][] = [
   ['muted-foreground', 'muted'],
   ['muted-foreground', 'sidebar'],
   ['accent-foreground', 'accent'],
+  // Links.
+  ['primary', 'background'],
+  ['primary', 'card'],
   ['destructive', 'background'],
   ['destructive', 'card'],
   ['destructive', 'destructive-muted'],
@@ -47,8 +50,10 @@ const TEXT_PAIRS: [text: string, background: string][] = [
 
 const AA = 4.5;
 
-/** Graphics that carry meaning (the dashboard's status lights) need 3:1 (WCAG 1.4.11). */
+/** Graphics that carry meaning (status lights, the focus ring) need 3:1 (WCAG 1.4.11). */
 const GRAPHIC_PAIRS: [graphic: string, background: string][] = [
+  ['ring', 'background'],
+  ['ring', 'card'],
   ['light-ok', 'card'],
   ['light-warn', 'card'],
   ['light-fail', 'card'],
