@@ -25,7 +25,13 @@ describe('zipFolder at its limits', () => {
     writeFileSync(join(dir, 'big', '0\\2'), '');
     const zip = await zipFolder(new Sftp(fakeSftp()), join(dir, 'big'), () => undefined);
     const entries = await unzip(await buffer(zip));
-    expect(entries.map((e) => e.name)).toEqual(['big/', 'big/a', 'big/b', 'ilexarium-skipped.txt']);
+    expect(entries.map((e) => e.name)).toEqual([
+      'big/',
+      'big/a',
+      'big/b',
+      'big/c',
+      'ilexarium-skipped.txt',
+    ]);
     expect(entries.at(-1)!.content).toBe(
       `Not in this zip of ${join(dir, 'big')}:\n\n` +
         `${join(dir, 'big', '0\\1')}\tbackslash in its name\n… and 1 more\n` +

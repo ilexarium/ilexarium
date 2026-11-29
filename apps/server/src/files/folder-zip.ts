@@ -1,6 +1,7 @@
 import { FILES_ERROR_CODES } from '@ilex/shared';
 import { posix } from 'node:path';
 import type { Readable } from 'node:stream';
+import { finished } from 'node:stream/promises';
 import type { Stats } from 'ssh2';
 import { ZipFile } from 'yazl';
 import type { Sftp } from '../linux-sessions/sftp.js';
@@ -18,12 +19,7 @@ import {
 } from './folder-zip.constants.js';
 
 type SkipReason =
-  | 'permission denied'
-  | 'gone'
-  | 'special file'
-  | 'kernel view'
-  | 'backslash in its name'
-  | 'unreadable';
+  'permission denied' | 'gone' | 'special file' | 'kernel view' | 'backslash in its name';
 
 interface Skipped {
   path: string;
@@ -34,9 +30,16 @@ const inside = (path: string, root: string) => path === root || path.startsWith(
 
 export const isKernelView = (path: string) => KERNEL_VIEWS.some((root) => inside(path, root));
 
-/** The folder's name at the top of the zip (a backslash would be read as a separator). */
-export const zipTopName = (folder: string) =>
-  (posix.basename(folder) || ROOT_FOLDER_NAME).replaceAll('\\', '_');
+/**
+ * The folder's name at the top of the zip: a backslash would be read as a separator, and yazl
+ * refuses what looks like a Windows drive (`C:`); never the skipped list's name beside it.
+ */
+export function zipTopName(folder: string): string {
+  const name = (posix.basename(folder) || ROOT_FOLDER_NAME)
+    .replaceAll('\\', '_')
+    .replace(/^([a-zA-Z]):/, '$1_');
+  return name === SKIPPED_LIST_NAME ? `${name}_` : name;
+}
 
 export function shouldCompress(name: string): boolean {
   const dot = name.lastIndexOf('.');
@@ -54,6 +57,10 @@ export function skippedList(folder: string, skipped: Skipped[], more = 0, cut = 
   return `Not in this zip of ${folder}:\n\n${lines.join('\n')}\n`;
 }
 
+/**
+ * Why an entry is skipped — only what Linux refused, or what went meanwhile. Anything else (the
+ * connection gone, sudo locked) ends the download: carrying on would send a zip that looks whole.
+ */
 function skipReason(error: unknown): SkipReason {
   switch (filesCode(error)) {
     case FILES_ERROR_CODES.permissionDenied:
@@ -61,7 +68,7 @@ function skipReason(error: unknown): SkipReason {
     case FILES_ERROR_CODES.notFound:
       return 'gone';
     default:
-      return 'unreadable';
+      throw error;
   }
 }
 
@@ -79,7 +86,9 @@ const entryOptions = (attrs: Stats) => ({
  * can't be taken back: the stream ends with its error. Destroying the stream stops the walk and
  * the read in progress at once.
  */
-export async function zipFolder(sftp: Sftp, folder: string, onRead: () => void): Promise<Readable> {
+export async function zipFolder(sftp: Sftp, asked: string, onRead: () => void): Promise<Readable> {
+  // Resolved first: a link to /proc is the kernel's view too.
+  const folder = await sftp.realpath(asked);
   const top = await sftp.stat(folder);
   if ((top.mode & S_IFMT) !== S_IFDIR) {
     throw linuxError(FILES_ERROR_CODES.wrongType, 'Only folders are zipped');
@@ -108,6 +117,17 @@ export async function zipFolder(sftp: Sftp, folder: string, onRead: () => void):
   output.on('error', () => undefined);
 
   const addFile = async (path: string, name: string, attrs: Stats): Promise<void> => {
+    const options = {
+      ...entryOptions(attrs),
+      compress: shouldCompress(name),
+      forceZip64Format: attrs.size >= ZIP64_FROM_BYTES,
+    };
+    // Never read: an empty file has nothing to read, and the kernel's views (procfs mounted
+    // anywhere) say 0 for files whose reads may never end.
+    if (attrs.size === 0) {
+      zip.addBuffer(Buffer.alloc(0), name, options);
+      return;
+    }
     let stream: Readable;
     try {
       stream = await sftp.readStream(path);
@@ -120,25 +140,18 @@ export async function zipFolder(sftp: Sftp, folder: string, onRead: () => void):
       return;
     }
     reading = stream;
-    const read = new Promise<void>((done, fail) => {
-      stream.once('end', done);
-      stream.once('close', done);
-      stream.once('error', fail);
+    // yazl ends an entry only on the stream's end: a close without it fails, or yazl would wait.
+    const read = finished(stream);
+    zip.addReadStreamLazy(name, options, (give) => {
+      give(null, stream);
+      // Only now: a 'data' listener before yazl pipes the stream would start it flowing.
+      stream.on('data', onRead);
     });
-    zip.addReadStreamLazy(
-      name,
-      {
-        ...entryOptions(attrs),
-        compress: shouldCompress(name),
-        forceZip64Format: attrs.size >= ZIP64_FROM_BYTES,
-      },
-      (give) => {
-        give(null, stream);
-        // Only now: a 'data' listener before yazl pipes the stream would start it flowing.
-        stream.on('data', onRead);
-      },
-    );
-    await read;
+    try {
+      await read;
+    } catch (error) {
+      if (!stopped) throw error;
+    }
     reading = null;
   };
 
@@ -165,10 +178,13 @@ export async function zipFolder(sftp: Sftp, folder: string, onRead: () => void):
     list.sort((a, b) => (a.filename < b.filename ? -1 : a.filename > b.filename ? 1 : 0));
     for (const entry of list) {
       if (stopped || cut) return;
-      if (++entryCount >= ZIP_MAX_ENTRIES) {
+      if (entryCount >= ZIP_MAX_ENTRIES) {
         cut = true;
         return;
       }
+      entryCount++;
+      // Folders and links send no bytes: a long walk still keeps sudo unlocked.
+      onRead();
       const childPath = posix.join(path, entry.filename);
       const childName = `${name}/${entry.filename}`;
       // yazl reads a backslash as a separator: `..\x` would leave the folder.
@@ -202,7 +218,7 @@ export async function zipFolder(sftp: Sftp, folder: string, onRead: () => void):
 
   void (async () => {
     try {
-      await walk(folder, zipTopName(folder), top, first);
+      await walk(folder, zipTopName(asked), top, first);
       if (stopped) return;
       if (skipped.length || cut) {
         zip.addBuffer(

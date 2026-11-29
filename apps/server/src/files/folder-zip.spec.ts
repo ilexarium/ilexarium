@@ -2,7 +2,9 @@ import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync }
 import { createServer, type Server } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { Readable } from 'node:stream';
+import { PassThrough, type Readable } from 'node:stream';
+import { FILES_ERROR_CODES } from '@ilex/shared';
+import { linuxError } from '../linux-sessions/linux-session-errors.js';
 import { buffer } from 'node:stream/consumers';
 import { Sftp } from '../linux-sessions/sftp.js';
 import { fakeSftp } from '../linux-sessions/testing.js';
@@ -125,6 +127,58 @@ describe('zipFolder', () => {
     }
   });
 
+  it('a link to the kernel’s view is resolved first: nothing of it is read', async () => {
+    symlinkSync('/proc', join(dir, 'p'));
+    const entries = await zipOf(join(dir, 'p'));
+    expect(entries.map((e) => e.name)).toEqual([SKIPPED_LIST_NAME]);
+    expect(entries[0].content).toContain('/proc\tkernel view');
+  });
+
+  it('a link to a folder: zipped under the link’s name', async () => {
+    mkdirSync(join(dir, 'media'));
+    writeFileSync(join(dir, 'media', 'song.mp3'), 'la');
+    symlinkSync(join(dir, 'media'), join(dir, 'music'));
+    const names = (await zipOf(join(dir, 'music'))).map((e) => e.name);
+    expect(names).toEqual(['music/', 'music/song.mp3']);
+  });
+
+  it('empty files go in empty, never read (the kernel’s views say 0 too)', async () => {
+    mkdirSync(join(dir, 'e'));
+    writeFileSync(join(dir, 'e', 'empty'), '');
+    const readStream = vi.spyOn(sftp, 'readStream');
+    const entries = await zipOf(join(dir, 'e'));
+    expect(entries.map((e) => [e.name, e.content])).toEqual([
+      ['e/', ''],
+      ['e/empty', ''],
+    ]);
+    expect(readStream).not.toHaveBeenCalled();
+  });
+
+  it('the connection lost on the way fails the download, never a zip that looks whole', async () => {
+    mkdirSync(join(dir, 'w', 'sub'), { recursive: true });
+    writeFileSync(join(dir, 'w', 'sub', 'a'), 'a');
+    const entries = sftp.entries.bind(sftp);
+    vi.spyOn(sftp, 'entries').mockImplementation((path: string) =>
+      path.endsWith('/sub')
+        ? Promise.reject(linuxError(FILES_ERROR_CODES.sshUnavailable, 'lost'))
+        : entries(path),
+    );
+    const stream = await zipFolder(sftp, join(dir, 'w'), () => undefined);
+    await expect(buffer(stream)).rejects.toMatchObject({ response: { code: 'ssh_unavailable' } });
+  });
+
+  it('a file whose stream closes without ending fails the download (yazl would wait)', async () => {
+    mkdirSync(join(dir, 'c'));
+    writeFileSync(join(dir, 'c', 'a'), 'abc');
+    vi.spyOn(sftp, 'readStream').mockImplementation(async () => {
+      const stream = new PassThrough();
+      setTimeout(() => stream.destroy(), 5);
+      return stream;
+    });
+    const stream = await zipFolder(sftp, join(dir, 'c'), () => undefined);
+    await expect(buffer(stream)).rejects.toThrow();
+  });
+
   it('reports reading as bytes flow', async () => {
     mkdirSync(join(dir, 'data'));
     writeFileSync(join(dir, 'data', 'big'), Buffer.alloc(256 * 1024, 1));
@@ -150,6 +204,9 @@ describe('zip names and choices', () => {
     expect(zipTopName('/home/anna/photos')).toBe('photos');
     expect(zipTopName('/')).toBe('root');
     expect(zipTopName('/srv/a\\b')).toBe('a_b');
+    expect(zipTopName('/mnt/C:')).toBe('C_');
+    expect(zipTopName('/mnt/d:backup')).toBe('d_backup');
+    expect(zipTopName('/srv/ilexarium-skipped.txt')).toBe('ilexarium-skipped.txt_');
   });
 
   it('the kernel’s views are skipped, folders merely named like them are not', () => {

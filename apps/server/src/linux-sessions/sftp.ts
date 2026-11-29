@@ -45,6 +45,11 @@ export class Sftp {
     );
   }
 
+  /** The path with every link resolved (the SFTP server's `realpath`). */
+  realpath(path: string): Promise<string> {
+    return call<string>((done) => this.sftp.realpath(path, done));
+  }
+
   /** A link's target, as it's written (not resolved). */
   readlink(path: string): Promise<string> {
     return call<string>((done) => this.sftp.readlink(path, done));

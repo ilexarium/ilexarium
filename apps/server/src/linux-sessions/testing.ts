@@ -34,6 +34,7 @@ export function fakeSftp(): SFTPWrapper {
         ),
       ),
     readlink: (path: string, cb: never) => fs.readlink(path, done(cb)),
+    realpath: (path: string, cb: never) => fs.realpath(path, done(cb)),
     // ssh2's handle stands in for an opened file; here the path is opened again by the stream.
     open: (path: string, _flags: string, cb: (e: Error | null, handle?: Buffer) => void) =>
       fs.open(path, 'r', (error, fd) => {
