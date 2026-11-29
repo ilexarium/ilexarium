@@ -13,10 +13,26 @@ const dialog = () => document.querySelector<HTMLElement>('[role="alertdialog"]')
 const dialogButton = (text: string) =>
   [...(dialog()?.querySelectorAll('button') ?? [])].find((b) => b.textContent!.includes(text));
 const file = (name: string) => new File([name], name);
+const taken = () =>
+  throwError(
+    () => new HttpErrorResponse({ status: 409, error: { message: 'x', code: 'file_exists' } }),
+  );
+/** `count` files in `name`, each in its own subfolder `sub<i>`. */
+const tree = (name: string, count: number) => ({
+  name,
+  folders: [name],
+  files: Array.from({ length: count }, (_, i) => ({
+    file: file(`f${i}.txt`),
+    path: `${name}/sub${i}/f${i}.txt`,
+  })),
+});
 
 async function render() {
   const auth = fakeAuthApi({ user: OWNER });
-  const api = { upload: vi.fn((_folder: string, _file: File, _replace: boolean) => of(1)) };
+  const api = {
+    upload: vi.fn((_folder: string, _file: File, _replace: boolean) => of(1)),
+    newFolder: vi.fn(() => of(undefined)),
+  };
   TestBed.configureTestingModule({
     providers: [provideRouter([]), auth.provider, { provide: FilesApi, useValue: api }],
   });
@@ -131,7 +147,8 @@ describe('UploadsPanel', () => {
     );
     store.upload({ folder: '/srv', files: [file('one.txt'), file('two.txt')], replace: false });
     await vi.waitFor(() => expect(dialog()?.textContent).toContain('Replace these files?'));
-    dialogButton('Keep it')!.click();
+    expect(dialogButton('Replace all')).toBeTruthy();
+    dialogButton('Skip all')!.click();
     await vi.waitFor(() => expect(dialog()).toBeNull());
     expect(store.clashes()).toEqual([]);
     expect(api.upload).toHaveBeenCalledTimes(2);
@@ -148,5 +165,56 @@ describe('UploadsPanel', () => {
     running.complete();
     await fixture.whenStable();
     expect(leaving()).toBe(false);
+  });
+
+  it('a folder: one row with its files counted and one bar', async () => {
+    const { el, api, store, fixture } = await render();
+    const second = new Subject<number>();
+    api.upload.mockReturnValueOnce(of(1)).mockReturnValueOnce(second);
+    store.upload({ folder: '/home/anna', tree: tree('photos', 1240), replace: false });
+    await fixture.whenStable();
+    expect(el.querySelectorAll('#uploads-panel-list > li')).toHaveLength(1);
+    expect(el.querySelector('h2')!.textContent).toContain('Uploading 1 of 1');
+    expect(el.textContent).toContain('photos');
+    expect(el.textContent).toContain('1 of 1,240 files');
+    expect(el.querySelectorAll('hlm-progress')).toHaveLength(1);
+    second.complete();
+    await fixture.whenStable();
+  });
+
+  it('a folder’s failed files: counted, named when expanded, the first 20 and how many more', async () => {
+    const { el, api, store, fixture } = await render();
+    api.upload.mockReturnValue(
+      throwError(() => new HttpErrorResponse({ status: 403, error: { message: 'x' } })),
+    );
+    store.upload({ folder: '/srv', tree: tree('docs', 23), replace: false });
+    await fixture.whenStable();
+    const details = el.querySelector('details')!;
+    expect(details.querySelector('summary')!.textContent).toContain('23 failed');
+    const names = [...details.querySelectorAll('li')].map((li) => li.textContent!.trim());
+    expect(names).toHaveLength(21);
+    expect(names[0]).toBe('docs/sub0/f0.txt');
+    expect(names[20]).toBe('and 3 more');
+    expect(el.textContent).toContain('0 of 23 files');
+  });
+
+  it('many taken names: the first 10 paths with their subfolders, and how many more', async () => {
+    const { api, store } = await render();
+    api.upload.mockImplementation(() => taken());
+    store.upload({ folder: '/home/anna', tree: tree('photos', 12), replace: false });
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain('Replace these files?'));
+    const paths = [...dialog()!.querySelectorAll('code')].map((c) => c.textContent);
+    expect(paths).toHaveLength(10);
+    expect(paths[0]).toBe('/home/anna/photos/sub0/f0.txt');
+    expect(dialog()!.textContent).toContain('and 2 more');
+    api.upload.mockImplementation(() => of(1));
+    dialogButton('Replace all')!.click();
+    expect(api.upload).toHaveBeenLastCalledWith(
+      '/home/anna/photos/sub11',
+      expect.objectContaining({ name: 'f11.txt' }),
+      true,
+      false,
+    );
+    await vi.waitFor(() => expect(dialog()).toBeNull());
   });
 });

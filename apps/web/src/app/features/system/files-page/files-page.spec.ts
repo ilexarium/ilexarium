@@ -443,7 +443,7 @@ describe('FilesPage', () => {
     const { el, api, fixture } = await render();
     const uploaded = new Subject<number>();
     api.upload.mockReturnValueOnce(uploaded);
-    const input = el.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const input = el.querySelector<HTMLInputElement>('input[type="file"][multiple]')!;
     const a = new File(['aaa'], 'a.txt');
     Object.defineProperty(input, 'files', { value: [a], configurable: true });
     input.dispatchEvent(new Event('change'));
@@ -479,7 +479,101 @@ describe('FilesPage', () => {
     const drop = new Event('drop', { bubbles: true, cancelable: true });
     Object.defineProperty(drop, 'dataTransfer', { value: { files: [b], types: ['Files'] } });
     el.querySelector('ilex-file-list')!.dispatchEvent(drop);
-    expect(api.upload).toHaveBeenCalledWith('/home/anna', b, false, false);
+    await vi.waitFor(() => expect(api.upload).toHaveBeenCalledWith('/home/anna', b, false, false));
+  });
+
+  it('a folder dropped with a file: the file plain, the folder one row, its folders made first', async () => {
+    const { el, api } = await render();
+    const notes = new File(['n'], 'notes.txt');
+    const inside = new File(['a'], 'a.md');
+    const folder = {
+      name: 'docs',
+      isFile: false,
+      isDirectory: true,
+      createReader: () => {
+        let read = false;
+        return {
+          readEntries: (done: (entries: unknown[]) => void) => {
+            done(
+              read
+                ? []
+                : [
+                    {
+                      name: 'a.md',
+                      isFile: true,
+                      isDirectory: false,
+                      file: (ok: (f: File) => void) => ok(inside),
+                    },
+                  ],
+            );
+            read = true;
+          },
+        };
+      },
+    };
+    const items = [
+      { kind: 'file', webkitGetAsEntry: () => ({ isDirectory: false }), getAsFile: () => notes },
+      { kind: 'file', webkitGetAsEntry: () => folder, getAsFile: () => null },
+    ];
+    const drop = new Event('drop', { bubbles: true, cancelable: true });
+    Object.defineProperty(drop, 'dataTransfer', {
+      value: { items, files: [notes], types: ['Files'] },
+    });
+    el.querySelector('ilex-file-list')!.dispatchEvent(drop);
+    await vi.waitFor(() => expect(api.upload).toHaveBeenCalledTimes(2));
+    expect(api.newFolder).toHaveBeenCalledWith('/home/anna', 'docs', false);
+    expect(api.upload.mock.calls).toEqual([
+      ['/home/anna', notes, false, false],
+      ['/home/anna/docs', inside, false, false],
+    ]);
+    expect(
+      TestBed.inject(UploadsStore)
+        .uploads()
+        .map((u) => u.name),
+    ).toEqual(['notes.txt', 'docs']);
+  });
+
+  it('Upload offers files or a folder; a folder chosen goes up as one row into the folder shown', async () => {
+    const { el, api, fixture, button } = await render();
+    button('Upload')!.click();
+    await fixture.whenStable();
+    const items = [...document.querySelectorAll<HTMLElement>('[hlmDropdownMenuItem]')];
+    expect(items.map((i) => i.textContent!.trim())).toEqual(['Files', 'Folder']);
+    const folderInput = el.querySelector<HTMLInputElement>('input[data-folder-picker]')!;
+    expect(folderInput.hasAttribute('webkitdirectory')).toBe(true);
+    const opened = vi.spyOn(folderInput, 'click').mockImplementation(() => undefined);
+    items[1].click();
+    await fixture.whenStable();
+    expect(opened).toHaveBeenCalled();
+    const a = new File(['a'], 'a.jpg');
+    Object.defineProperty(a, 'webkitRelativePath', { value: 'photos/2024/a.jpg' });
+    Object.defineProperty(folderInput, 'files', { value: [a], configurable: true });
+    folderInput.dispatchEvent(new Event('change'));
+    await vi.waitFor(() =>
+      expect(api.upload).toHaveBeenCalledWith('/home/anna/photos/2024', a, false, false),
+    );
+    expect(api.newFolder.mock.calls).toEqual([
+      ['/home/anna', 'photos', false],
+      ['/home/anna/photos', '2024', false],
+    ]);
+    expect(
+      TestBed.inject(UploadsStore)
+        .uploads()
+        .map((u) => [u.name, u.files?.total]),
+    ).toEqual([['photos', 1]]);
+  });
+
+  it('a folder upload into the folder shown reloads it when it ends', async () => {
+    const { api, fixture } = await render();
+    const lists = api.list.mock.calls.length;
+    TestBed.inject(UploadsStore).upload({
+      folder: '/home',
+      tree: { name: 'anna', folders: ['anna'], files: [] },
+      replace: false,
+    });
+    await fixture.whenStable();
+    expect(api.list).toHaveBeenCalledTimes(lists + 1);
+    expect(api.list).toHaveBeenLastCalledWith('/home/anna', false);
   });
 
   it('a new folder whose name is taken: said under the name, no toast; editing the name clears it', async () => {

@@ -55,10 +55,23 @@
           <ng-icon name="lucideFolderPlus" aria-hidden="true" />
           {{ 'files.newFolder' | translate }}
         </button>
-        <button hlmBtn (click)="picker.click()">
+        <button hlmBtn [hlmDropdownMenuTrigger]="uploadMenu" align="end">
           <ng-icon name="lucideUpload" aria-hidden="true" />
           {{ 'files.upload' | translate }}
+          <ng-icon name="lucideChevronDown" aria-hidden="true" />
         </button>
+        <ng-template #uploadMenu>
+          <hlm-dropdown-menu class="w-44">
+            <button hlmDropdownMenuItem (triggered)="picker.click()">
+              <ng-icon name="lucideFiles" aria-hidden="true" />
+              {{ 'files.uploadFiles' | translate }}
+            </button>
+            <button hlmDropdownMenuItem (triggered)="folderPicker.click()">
+              <ng-icon name="lucideFolderUp" aria-hidden="true" />
+              {{ 'files.uploadFolder' | translate }}
+            </button>
+          </hlm-dropdown-menu>
+        </ng-template>
         <input
           #picker
           type="file"
@@ -67,6 +80,16 @@
           tabindex="-1"
           aria-hidden="true"
           (change)="chosen($event)"
+        />
+        <input
+          #folderPicker
+          type="file"
+          webkitdirectory
+          hidden
+          tabindex="-1"
+          aria-hidden="true"
+          data-folder-picker
+          (change)="chosenFolder($event)"
         />
         @if (filesPageStore.asRoot()) {
           <button

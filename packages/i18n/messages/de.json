@@ -1488,7 +1488,7 @@
     "refresh": "Aktualisieren",
     "newFolder": "Neuer Ordner",
     "upload": "Hochladen",
-    "dropHere": "Dateien hier ablegen, um sie in diesen Ordner hochzuladen",
+    "dropHere": "Dateien oder Ordner hier ablegen, um sie in diesen Ordner hochzuladen",
     "path": "Ordner",
     "root": "Oberster Ordner (/)",
     "column": {
@@ -1562,7 +1562,9 @@
       "notPreviewable": "Für diese Datei gibt es keine Vorschau.",
       "tooLarge": "Zu groß für die Vorschau (höchstens {{size}}).",
       "downloadInstead": "Lade sie herunter, um sie auf diesem Gerät zu öffnen."
-    }
+    },
+    "uploadFiles": "Dateien",
+    "uploadFolder": "Ordner"
   },
   "uploads": {
     "uploading": "Lade {{current}} von {{total}} hoch",
@@ -1580,8 +1582,19 @@
       "cancel": "Behalten",
       "confirm": "Ersetzen",
       "titleMany": "Diese Dateien ersetzen?",
-      "textMany": "Dort gibt es schon Dateien mit diesen Namen. Das Ersetzen lässt sich nicht rückgängig machen."
-    }
+      "textMany": "Dort gibt es schon Dateien mit diesen Namen. Das Ersetzen lässt sich nicht rückgängig machen.",
+      "replaceAll": "Alle ersetzen",
+      "skipAll": "Alle überspringen"
+    },
+    "folderFiles_one": "{{done}} von {{total}} Datei",
+    "folderFiles_other": "{{done}} von {{total}} Dateien",
+    "failedCount_one": "{{number}} fehlgeschlagen",
+    "failedCount_other": "{{number}} fehlgeschlagen",
+    "andMore": "und {{number}} weitere",
+    "folderFailedToast_one": "{{number}} Element aus {{name}} wurde nicht hochgeladen",
+    "folderFailedToast_other": "{{number}} Elemente aus {{name}} wurden nicht hochgeladen",
+    "unreadable_one": "{{number}} Element konnte nicht gelesen werden",
+    "unreadable_other": "{{number}} Elemente konnten nicht gelesen werden"
   },
   "terminal": {
     "signIn": {

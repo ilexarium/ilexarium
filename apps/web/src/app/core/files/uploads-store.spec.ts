@@ -14,12 +14,32 @@ const ANNA: LinuxSession = { username: 'anna', home: '/home/anna', uid: 1500, su
 const httpError = (status: number, code: string) =>
   new HttpErrorResponse({ status, error: { message: 'x', code } });
 const file = (name: string) => new File([name], name);
+const exists = () => throwError(() => httpError(409, 'file_exists'));
+/** `photos` with a subfolder `2024`, an empty one `empty`, and three files. */
+const photos = () => {
+  const [a, b, c] = [file('a.jpg'), file('b.jpg'), file('cc.jpg')];
+  return {
+    a,
+    b,
+    c,
+    tree: {
+      name: 'photos',
+      folders: ['photos', 'photos/2024', 'photos/empty'],
+      files: [
+        { file: a, path: 'photos/a.jpg' },
+        { file: b, path: 'photos/2024/b.jpg' },
+        { file: c, path: 'photos/2024/cc.jpg' },
+      ],
+    },
+  };
+};
 
 async function setup() {
   const auth = fakeAuthApi({ user: OWNER });
   const api = {
     session: vi.fn(() => of({ session: ANNA })),
-    upload: vi.fn((_folder: string, _file: File, _replace: boolean) => of(0.5, 1)),
+    upload: vi.fn((_folder: string, _file: File, _replace: boolean, _root?: boolean) => of(0.5, 1)),
+    newFolder: vi.fn((_parent: string, _name: string, _root?: boolean) => of(undefined)),
   };
   TestBed.configureTestingModule({
     providers: [
@@ -92,7 +112,9 @@ describe('UploadsStore', () => {
     api.upload.mockReturnValueOnce(throwError(() => httpError(409, 'file_exists')));
     const notes = file('notes.txt');
     store.upload({ folder: '/home/anna', files: [notes], replace: false });
-    expect(store.clashes()).toEqual([{ folder: '/home/anna', file: notes, root: false }]);
+    expect(store.clashes()).toEqual([
+      { folder: '/home/anna', path: 'notes.txt', file: notes, root: false },
+    ]);
     expect(store.uploads()).toEqual([]);
     expect(finished).toEqual([]);
     store.answerClashes(true);
@@ -222,5 +244,187 @@ describe('UploadsStore', () => {
     running.complete();
     store.clear();
     expect(store.uploads()).toEqual([]);
+  });
+
+  describe('a folder', () => {
+    it('one row; its folders first, parents first, then each file into its subfolder', async () => {
+      const { api, store, finished } = await setup();
+      const { a, b, c, tree } = photos();
+      const second = new Subject<number>();
+      api.upload.mockReturnValueOnce(of(1)).mockReturnValueOnce(second);
+      store.upload({ folder: '/home/anna', tree, replace: false });
+      expect(api.newFolder.mock.calls).toEqual([
+        ['/home/anna', 'photos', false],
+        ['/home/anna/photos', '2024', false],
+        ['/home/anna/photos', 'empty', false],
+      ]);
+      expect(store.uploads()).toEqual([
+        {
+          id: expect.any(Number),
+          name: 'photos',
+          state: 'uploading',
+          // a.jpg (5 bytes) done of 5 + 5 + 6.
+          progress: 5 / 16,
+          files: { done: 1, total: 3, failed: [] },
+        },
+      ]);
+      second.next(0.4);
+      expect(store.uploads()[0].progress).toBeCloseTo((5 + 2) / 16);
+      second.complete();
+      expect(api.upload.mock.calls).toEqual([
+        ['/home/anna/photos', a, false, false],
+        ['/home/anna/photos/2024', b, false, false],
+        ['/home/anna/photos/2024', c, false, false],
+      ]);
+      expect(store.uploads()[0]).toMatchObject({
+        state: 'done',
+        progress: 1,
+        files: { done: 3, total: 3, failed: [] },
+      });
+      expect(store.position()).toEqual({ current: 1, total: 1 });
+      expect(finished).toEqual(['/home/anna']);
+    });
+
+    it('a folder already there is merged into, without a question', async () => {
+      const { api, store } = await setup();
+      api.newFolder.mockReturnValue(exists());
+      store.upload({ folder: '/home/anna', tree: photos().tree, replace: false });
+      expect(api.upload).toHaveBeenCalledTimes(3);
+      expect(store.uploads()[0]).toMatchObject({ state: 'done', files: { done: 3, failed: [] } });
+      expect(store.clashes()).toEqual([]);
+    });
+
+    it('as root: its folders and files written as root', async () => {
+      const { api, store } = await setup();
+      store.upload({ folder: '/srv', tree: photos().tree, replace: false, root: true });
+      expect(api.newFolder.mock.calls.every((call) => call[2] === true)).toBe(true);
+      expect(api.upload.mock.calls.every((call) => call[3] === true)).toBe(true);
+    });
+
+    it('a folder that couldn’t be made fails what’s under it, with one toast; the rest goes on', async () => {
+      const { api, store, finished } = await setup();
+      const error = vi.spyOn(toast, 'error');
+      const { a, tree } = photos();
+      api.newFolder.mockImplementation((_parent, name) =>
+        name === '2024' ? throwError(() => httpError(409, 'not_a_folder')) : of(undefined),
+      );
+      store.upload({ folder: '/home/anna', tree, replace: false });
+      expect(api.upload.mock.calls).toEqual([['/home/anna/photos', a, false, false]]);
+      expect(store.uploads()[0]).toMatchObject({
+        state: 'done',
+        progress: 1,
+        files: {
+          done: 1,
+          total: 3,
+          failed: ['photos/2024', 'photos/2024/b.jpg', 'photos/2024/cc.jpg'],
+        },
+      });
+      expect(error).toHaveBeenCalledTimes(1);
+      expect(error.mock.calls[0][0]).toBe('3 items of photos weren’t uploaded');
+      expect(finished).toEqual(['/home/anna']);
+    });
+
+    it('a refused file: counted as failed, the next one still goes', async () => {
+      const { api, store } = await setup();
+      vi.spyOn(toast, 'error');
+      api.upload.mockReturnValueOnce(throwError(() => httpError(403, 'permission_denied')));
+      store.upload({ folder: '/home/anna', tree: photos().tree, replace: false });
+      expect(api.upload).toHaveBeenCalledTimes(3);
+      expect(store.uploads()[0].files).toEqual({ done: 2, total: 3, failed: ['photos/a.jpg'] });
+    });
+
+    it('nothing of it written: the row failed', async () => {
+      const { api, store, finished } = await setup();
+      vi.spyOn(toast, 'error');
+      api.newFolder.mockReturnValue(throwError(() => httpError(403, 'permission_denied')));
+      store.upload({ folder: '/etc', tree: photos().tree, replace: false });
+      expect(api.upload).not.toHaveBeenCalled();
+      expect(store.uploads()[0].state).toBe('failed');
+      expect(finished).toEqual([]);
+    });
+
+    it('taken files: asked about with their paths; Replace all puts each back into its subfolder, as one row', async () => {
+      const { api, store } = await setup();
+      const { b, c, tree } = photos();
+      api.newFolder.mockReturnValue(exists());
+      api.upload.mockImplementation((_folder, f) => (f === b || f === c ? exists() : of(1)));
+      store.upload({ folder: '/home/anna', tree, replace: false });
+      expect(store.clashes()).toEqual([
+        { folder: '/home/anna', path: 'photos/2024/b.jpg', file: b, root: false, tree: 'photos' },
+        { folder: '/home/anna', path: 'photos/2024/cc.jpg', file: c, root: false, tree: 'photos' },
+      ]);
+      expect(store.uploads()[0].files).toEqual({ done: 1, total: 1, failed: [] });
+      api.upload.mockClear();
+      api.newFolder.mockClear();
+      api.upload.mockImplementation(() => of(1));
+      store.answerClashes(true);
+      expect(api.newFolder).not.toHaveBeenCalled();
+      expect(api.upload.mock.calls).toEqual([
+        ['/home/anna/photos/2024', b, true, false],
+        ['/home/anna/photos/2024', c, true, false],
+      ]);
+      expect(store.uploads().map((u) => [u.name, u.files])).toEqual([
+        ['photos', { done: 1, total: 1, failed: [] }],
+        ['photos', { done: 2, total: 2, failed: [] }],
+      ]);
+    });
+
+    it('every file taken: the row goes, as a plain taken file’s does', async () => {
+      const { api, store } = await setup();
+      api.newFolder.mockReturnValue(exists());
+      api.upload.mockReturnValue(exists());
+      store.upload({ folder: '/home/anna', tree: photos().tree, replace: false });
+      expect(store.uploads()).toEqual([]);
+      expect(store.clashes()).toHaveLength(3);
+    });
+
+    it('beside plain uploads: a row each, the header counting rows', async () => {
+      const { api, store } = await setup();
+      const running = new Subject<number>();
+      api.upload.mockReturnValueOnce(running);
+      store.upload({ folder: '/home/anna', files: [file('x.txt')], replace: false });
+      store.upload({ folder: '/home/anna', tree: photos().tree, replace: false });
+      expect(store.uploads().map((u) => [u.name, u.state])).toEqual([
+        ['x.txt', 'uploading'],
+        ['photos', 'waiting'],
+      ]);
+      expect(store.position()).toEqual({ current: 1, total: 2 });
+      running.complete();
+      expect(store.position()).toEqual({ current: 2, total: 2 });
+    });
+
+    it('reset during it: the request ends, nothing more is made or sent', async () => {
+      const { api, store, finished } = await setup();
+      const running = new Subject<number>();
+      api.upload.mockReturnValueOnce(running);
+      store.upload({ folder: '/home/anna', tree: photos().tree, replace: false });
+      store.reset();
+      expect(running.observed).toBe(false);
+      expect(store.uploads()).toEqual([]);
+      expect(api.upload).toHaveBeenCalledTimes(1);
+      expect(finished).toEqual([]);
+    });
+
+    it('a Linux session that ended: one toast, the session gone, the rest not sent', async () => {
+      const { api, store } = await setup();
+      const error = vi.spyOn(toast, 'error');
+      const linuxSessionStore = TestBed.inject(LinuxSessionStore);
+      linuxSessionStore.check();
+      await vi.waitFor(() => expect(linuxSessionStore.session()).toEqual(ANNA));
+      api.upload.mockReturnValueOnce(throwError(() => httpError(403, 'linux_session_required')));
+      store.upload({ folder: '/home/anna', tree: photos().tree, replace: false });
+      expect(api.upload).toHaveBeenCalledTimes(1);
+      expect(error).toHaveBeenCalledTimes(1);
+      expect(error.mock.calls[0][0]).toBe('photos wasn’t uploaded');
+      expect(linuxSessionStore.session()).toBeNull();
+      expect(store.uploads()).toEqual([]);
+    });
+
+    it('items the browser couldn’t read: said when the batch ends', async () => {
+      const { store } = await setup();
+      const warning = vi.spyOn(toast, 'warning');
+      store.upload({ folder: '/home/anna', tree: photos().tree, replace: false, unreadable: 3 });
+      expect(warning).toHaveBeenCalledWith('3 items couldn’t be read');
+    });
   });
 });

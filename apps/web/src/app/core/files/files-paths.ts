@@ -17,3 +17,7 @@ export function renameTarget(folder: string, input: string): string {
   const value = input.trim();
   return value.startsWith('/') ? normalizePath(value) : joinPath(folder, value);
 }
+
+/** `path` is `folder` or inside it (both normalized). */
+export const isWithin = (path: string, folder: string) =>
+  path === folder || path.startsWith(folder === '/' ? '/' : `${folder}/`);

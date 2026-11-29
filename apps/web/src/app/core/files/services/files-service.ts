@@ -11,4 +11,8 @@ export class FilesService {
   upload(folder: string, file: File, replace: boolean, root = false): Observable<number> {
     return this.filesApi.upload(folder, file, replace, root);
   }
+
+  newFolder(parent: string, name: string, root = false): Observable<void> {
+    return this.filesApi.newFolder(parent, name, root);
+  }
 }

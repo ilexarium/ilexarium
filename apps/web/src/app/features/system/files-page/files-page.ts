@@ -15,7 +15,10 @@ import { map } from 'rxjs';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideArrowUp,
+  lucideChevronDown,
+  lucideFiles,
   lucideFolderPlus,
+  lucideFolderUp,
   lucideLock,
   lucideLockOpen,
   lucideLogOut,
@@ -24,6 +27,7 @@ import {
 } from '@ng-icons/lucide';
 import { TranslatePipe } from '@ngx-translate/core';
 import { HlmButton } from '@ui/button';
+import { HlmDropdownMenuImports } from '@ui/dropdown-menu';
 import { HlmSkeleton } from '@ui/skeleton';
 import { FileDeleteDialog } from '../file-delete-dialog/file-delete-dialog';
 import { FolderZipDialog } from '../folder-zip-dialog/folder-zip-dialog';
@@ -33,12 +37,13 @@ import { FilePreviewDialog } from '../file-preview-dialog/file-preview-dialog';
 import { SignInDialog } from '../../../shared/sign-in-dialog/sign-in-dialog';
 import type { FileAction } from '../files.model';
 import { joinPath } from '../../../core/files/files-paths';
+import { droppedEntries, pickedFolderEntries } from '../../../core/files/folder-entries';
 import { FilesPageStore } from './files-page-store';
 import { EmptyState } from '../../../shared/empty-state/empty-state';
 
 /**
  * The Files page: sign in as a Linux user, then browse,
- * preview (images and text), download, upload (button or drop), make folders, rename or move, delete — exactly what that
+ * preview (images and text), download, upload files or whole folders (button or drop), make folders, rename or move, delete — exactly what that
  * account may, or as root through its unlocked sudo (the lock button; locked on every visit). The
  * open folder is the address's (`?path=`): opening one navigates, so back and forward (a phone's
  * back gesture) move through the folders, and the store loads what the address names. The data
@@ -55,6 +60,7 @@ import { EmptyState } from '../../../shared/empty-state/empty-state';
     FileNameDialog,
     FilePreviewDialog,
     HlmButton,
+    HlmDropdownMenuImports,
     HlmSkeleton,
     NgIcon,
     SignInDialog,
@@ -64,7 +70,10 @@ import { EmptyState } from '../../../shared/empty-state/empty-state';
     FilesPageStore,
     provideIcons({
       lucideArrowUp,
+      lucideChevronDown,
+      lucideFiles,
       lucideFolderPlus,
+      lucideFolderUp,
       lucideLock,
       lucideLockOpen,
       lucideLogOut,
@@ -172,6 +181,13 @@ export class FilesPage {
     input.value = '';
   }
 
+  protected chosenFolder(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const files = [...(input.files ?? [])];
+    if (files.length) this.filesPageStore.uploadEntries(pickedFolderEntries(files));
+    input.value = '';
+  }
+
   protected dragOver(event: DragEvent): void {
     if (!event.dataTransfer?.types.includes('Files')) return;
     event.preventDefault();
@@ -186,8 +202,6 @@ export class FilesPage {
   protected dropped(event: DragEvent): void {
     event.preventDefault();
     this.dragging.set(false);
-    // Plain files only: a dropped folder has no contents to read here.
-    const files = [...(event.dataTransfer?.files ?? [])].filter((f) => f.size > 0 || f.type);
-    if (files.length) this.filesPageStore.upload(files);
+    this.filesPageStore.uploadEntries(droppedEntries(event.dataTransfer));
   }
 }

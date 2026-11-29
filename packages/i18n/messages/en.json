@@ -1488,7 +1488,7 @@
     "refresh": "Refresh",
     "newFolder": "New folder",
     "upload": "Upload",
-    "dropHere": "Drop files here to upload them into this folder",
+    "dropHere": "Drop files or folders here to upload them into this folder",
     "path": "Folder",
     "root": "Top folder (/)",
     "column": {
@@ -1562,7 +1562,9 @@
       "notPreviewable": "This file can’t be previewed.",
       "tooLarge": "Too large to preview (at most {{size}}).",
       "downloadInstead": "Download it to open it on this device."
-    }
+    },
+    "uploadFiles": "Files",
+    "uploadFolder": "Folder"
   },
   "uploads": {
     "uploading": "Uploading {{current}} of {{total}}",
@@ -1580,8 +1582,19 @@
       "cancel": "Keep it",
       "confirm": "Replace",
       "titleMany": "Replace these files?",
-      "textMany": "Files of these names are there already. Replacing them can’t be undone."
-    }
+      "textMany": "Files of these names are there already. Replacing them can’t be undone.",
+      "replaceAll": "Replace all",
+      "skipAll": "Skip all"
+    },
+    "folderFiles_one": "{{done}} of {{total}} file",
+    "folderFiles_other": "{{done}} of {{total}} files",
+    "failedCount_one": "{{number}} failed",
+    "failedCount_other": "{{number}} failed",
+    "andMore": "and {{number}} more",
+    "folderFailedToast_one": "{{number}} item of {{name}} wasn’t uploaded",
+    "folderFailedToast_other": "{{number}} items of {{name}} weren’t uploaded",
+    "unreadable_one": "{{number}} item couldn’t be read",
+    "unreadable_other": "{{number}} items couldn’t be read"
   },
   "terminal": {
     "signIn": {

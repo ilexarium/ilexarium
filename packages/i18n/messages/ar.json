@@ -1596,7 +1596,7 @@
     "refresh": "تحديث",
     "newFolder": "مجلد جديد",
     "upload": "رفع",
-    "dropHere": "أفلت الملفات هنا لرفعها إلى هذا المجلد",
+    "dropHere": "أفلت الملفات أو المجلدات هنا لرفعها إلى هذا المجلد",
     "path": "المجلد",
     "root": "المجلد الأعلى (/)",
     "column": {
@@ -1678,7 +1678,9 @@
       "notPreviewable": "لا يمكن معاينة هذا الملف.",
       "tooLarge": "أكبر من أن تُعاين (على الأكثر {{size}}).",
       "downloadInstead": "نزّله لفتحه على هذا الجهاز."
-    }
+    },
+    "uploadFiles": "ملفات",
+    "uploadFolder": "مجلد"
   },
   "uploads": {
     "uploading": "جارٍ رفع {{current}} من {{total}}",
@@ -1696,8 +1698,35 @@
       "cancel": "الإبقاء عليه",
       "confirm": "استبدال",
       "titleMany": "استبدال هذه الملفات؟",
-      "textMany": "توجد ملفات بهذه الأسماء هناك. لا يمكن التراجع عن الاستبدال."
-    }
+      "textMany": "توجد ملفات بهذه الأسماء هناك. لا يمكن التراجع عن الاستبدال.",
+      "replaceAll": "استبدال الكل",
+      "skipAll": "تخطي الكل"
+    },
+    "folderFiles_zero": "{{done}} من {{total}} ملف",
+    "folderFiles_one": "{{done}} من {{total}} ملف",
+    "folderFiles_two": "{{done}} من {{total}} ملف",
+    "folderFiles_few": "{{done}} من {{total}} ملفات",
+    "folderFiles_many": "{{done}} من {{total}} ملفًا",
+    "folderFiles_other": "{{done}} من {{total}} ملف",
+    "failedCount_zero": "فشل {{number}}",
+    "failedCount_one": "فشل {{number}}",
+    "failedCount_two": "فشل {{number}}",
+    "failedCount_few": "فشل {{number}}",
+    "failedCount_many": "فشل {{number}}",
+    "failedCount_other": "فشل {{number}}",
+    "andMore": "و{{number}} غيرها",
+    "folderFailedToast_zero": "لم يُرفع {{number}} عنصر من {{name}}",
+    "folderFailedToast_one": "لم يُرفع {{number}} عنصر من {{name}}",
+    "folderFailedToast_two": "لم يُرفع {{number}} عنصران من {{name}}",
+    "folderFailedToast_few": "لم تُرفع {{number}} عناصر من {{name}}",
+    "folderFailedToast_many": "لم يُرفع {{number}} عنصرًا من {{name}}",
+    "folderFailedToast_other": "لم يُرفع {{number}} عنصر من {{name}}",
+    "unreadable_zero": "تعذّرت قراءة {{number}} عنصر",
+    "unreadable_one": "تعذّرت قراءة {{number}} عنصر",
+    "unreadable_two": "تعذّرت قراءة {{number}} عنصرين",
+    "unreadable_few": "تعذّرت قراءة {{number}} عناصر",
+    "unreadable_many": "تعذّرت قراءة {{number}} عنصرًا",
+    "unreadable_other": "تعذّرت قراءة {{number}} عنصر"
   },
   "terminal": {
     "signIn": {

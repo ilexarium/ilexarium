@@ -47,7 +47,18 @@
     >
       @for (upload of uploadsStore.uploads(); track upload.id) {
         <li class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 text-sm">
-          <span class="truncate" dir="ltr">{{ upload.name }}</span>
+          @if (upload.files) {
+            <span class="flex min-w-0 items-center gap-1.5">
+              <ng-icon
+                name="lucideFolder"
+                class="shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <span class="truncate" dir="ltr">{{ upload.name }}</span>
+            </span>
+          } @else {
+            <span class="truncate" dir="ltr">{{ upload.name }}</span>
+          }
           @switch (upload.state) {
             @case ('done') {
               <span class="flex items-center gap-1 text-muted-foreground">
@@ -68,6 +79,48 @@
               <span class="tabular-nums text-muted-foreground">{{
                 formatter.percent(upload.progress * 100)
               }}</span>
+            }
+          }
+          @if (upload.files; as files) {
+            <span class="col-span-2 text-xs text-muted-foreground">{{
+              'uploads.folderFiles'
+                | plural
+                  : files.total
+                  : {
+                      done: formatter.decimal(files.done, 0),
+                      total: formatter.decimal(files.total, 0),
+                    }
+            }}</span>
+            @if (files.failed.length) {
+              <details class="col-span-2 text-xs">
+                <summary class="cursor-pointer text-destructive">
+                  {{
+                    'uploads.failedCount'
+                      | plural
+                        : files.failed.length
+                        : { number: formatter.decimal(files.failed.length, 0) }
+                  }}
+                </summary>
+                <ul class="mt-1 grid gap-0.5 ps-4">
+                  @for (path of files.failed.slice(0, failedPathsShown); track $index) {
+                    <li class="truncate" dir="ltr">{{ path }}</li>
+                  }
+                  @if (files.failed.length > failedPathsShown) {
+                    <li class="text-muted-foreground">
+                      {{
+                        'uploads.andMore'
+                          | translate
+                            : {
+                                number: formatter.decimal(
+                                  files.failed.length - failedPathsShown,
+                                  0
+                                ),
+                              }
+                      }}
+                    </li>
+                  }
+                </ul>
+              </details>
             }
           }
           @if (upload.state === 'uploading') {
@@ -108,20 +161,38 @@
         </p>
       </hlm-alert-dialog-header>
       <ul class="grid max-h-40 gap-1 overflow-y-auto text-sm">
-        @for (clash of clashes; track $index) {
+        @for (clash of clashes.slice(0, clashPathsShown); track $index) {
           <li class="min-w-0">
             <code class="block truncate rounded bg-muted px-2 py-1" dir="ltr">{{
               pathOf(clash)
             }}</code>
           </li>
         }
+        @if (clashes.length > clashPathsShown) {
+          <li class="px-2 text-muted-foreground">
+            {{
+              'uploads.andMore'
+                | translate: { number: formatter.decimal(clashes.length - clashPathsShown, 0) }
+            }}
+          </li>
+        }
       </ul>
       <hlm-alert-dialog-footer>
         <button hlmAlertDialogCancel>
-          {{ 'uploads.replaceDialog.cancel' | translate }}
+          {{
+            (clashes.length === 1
+              ? 'uploads.replaceDialog.cancel'
+              : 'uploads.replaceDialog.skipAll'
+            ) | translate
+          }}
         </button>
         <button hlmAlertDialogAction (click)="uploadsStore.answerClashes(true)">
-          {{ 'uploads.replaceDialog.confirm' | translate }}
+          {{
+            (clashes.length === 1
+              ? 'uploads.replaceDialog.confirm'
+              : 'uploads.replaceDialog.replaceAll'
+            ) | translate
+          }}
         </button>
       </hlm-alert-dialog-footer>
     }

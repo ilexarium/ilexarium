@@ -19,11 +19,13 @@ import { toast } from '@spartan-ng/brain/sonner';
 import {
   catchError,
   concat,
+  concatMap,
   defer,
   EMPTY,
   exhaustMap,
   filter,
   firstValueFrom,
+  from,
   lastValueFrom,
   map,
   mergeMap,
@@ -36,7 +38,9 @@ import { FilesApi } from '../../../core/files/files-api';
 import { Translator } from '../../../core/i18n/translator';
 import { LinuxSessionStore } from '../../../core/linux/linux-session-store';
 import { apiErrorCode, apiErrorText } from '../../../shared/forms/submission-errors';
-import { joinPath, renameTarget } from '../../../core/files/files-paths';
+import { isWithin, joinPath, renameTarget } from '../../../core/files/files-paths';
+import type { FolderEntries, UploadRequest } from '../../../core/files/files.model';
+import { groupByTopFolder } from '../../../core/files/folder-entries';
 import { UploadsStore } from '../../../core/files/uploads-store';
 import type { FileDeletion, FilePreview, FilePreviewContent, FolderZip } from '../files.model';
 import { PREVIEW_IMAGE_NAME } from './files-page-store.constants';
@@ -489,10 +493,39 @@ export const FilesPageStore = signalStore(
         ),
       ),
 
-      /** An upload batch finished: the folder again, if it's the one shown. */
+      /**
+       * A picked folder or a drop (read while it was dropped), into the folder shown then: plain
+       * files a row each, each folder one row.
+       */
+      uploadEntries: rxMethod<FolderEntries | Promise<FolderEntries>>(
+        pipe(
+          map((entries) => ({ entries, folder: store._folder(), root: store.asRoot() })),
+          concatMap(({ entries, folder, root }) =>
+            from(Promise.resolve(entries)).pipe(
+              tap((read) => {
+                const { plain, trees } = groupByTopFolder(read);
+                const requests: UploadRequest[] = [
+                  ...(plain.length ? [{ folder, files: plain, replace: false, root }] : []),
+                  ...trees.map((tree) => ({ folder, tree, replace: false, root })),
+                ];
+                // Said once, when the last of them ends.
+                if (read.unreadable)
+                  requests.push({
+                    ...(requests.pop() ?? { folder, files: [], replace: false, root }),
+                    unreadable: read.unreadable,
+                  });
+                for (const request of requests) uploadsStore.upload(request);
+              }),
+              catchError(() => EMPTY),
+            ),
+          ),
+        ),
+      ),
+
+      /** An upload batch finished: the folder again, if it's the one shown or one inside it. */
       _uploadFinished: rxMethod<string>(
         pipe(
-          filter((folder) => !!store.session() && store._folder() === folder),
+          filter((folder) => !!store.session() && isWithin(store._folder(), folder)),
           switchMap(() => store._reload()),
         ),
       ),
