@@ -113,6 +113,12 @@
           {{ 'files.download' | translate }}
         </a>
       }
+      @if (row.entry.type === 'folder') {
+        <button hlmDropdownMenuItem (triggered)="action.emit({ kind: 'zip', entry: row.entry })">
+          <ng-icon name="lucideFolderDown" aria-hidden="true" />
+          {{ 'files.downloadZip' | translate }}
+        </button>
+      }
       <button hlmDropdownMenuItem (triggered)="action.emit({ kind: 'rename', entry: row.entry })">
         <ng-icon name="lucidePencil" aria-hidden="true" />
         {{ 'files.rename' | translate }}

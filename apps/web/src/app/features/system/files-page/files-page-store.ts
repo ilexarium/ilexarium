@@ -25,6 +25,7 @@ import {
   filter,
   firstValueFrom,
   lastValueFrom,
+  map,
   mergeMap,
   type Observable,
   pipe,
@@ -37,7 +38,7 @@ import { LinuxSessionStore } from '../../../core/linux/linux-session-store';
 import { apiErrorCode, apiErrorText } from '../../../shared/forms/submission-errors';
 import { joinPath, renameTarget } from '../../../core/files/files-paths';
 import { UploadsStore } from '../../../core/files/uploads-store';
-import type { FileDeletion, FilePreview, FilePreviewContent } from '../files.model';
+import type { FileDeletion, FilePreview, FilePreviewContent, FolderZip } from '../files.model';
 import { PREVIEW_IMAGE_NAME } from './files-page-store.constants';
 
 interface FilesPageState {
@@ -49,6 +50,8 @@ interface FilesPageState {
   pending: string[];
   /** The delete waiting for its confirmation. */
   deleting: FileDeletion | null;
+  /** The folder offered as a zip. */
+  zipping: FolderZip | null;
   /** A folder asked for didn't open: the page puts the one still shown back in the address. */
   refused: string | null;
   /** The file shown in the preview dialog. */
@@ -74,6 +77,7 @@ const initialState: FilesPageState = {
   asRoot: false,
   pending: [],
   deleting: null,
+  zipping: null,
   refused: null,
   preview: null,
 };
@@ -407,6 +411,39 @@ export const FilesPageStore = signalStore(
 
       cancelDelete(): void {
         patchState(store, { deleting: null });
+      },
+
+      /**
+       * Offers a folder as a zip, with how much is in it once counted (a failed count says why in
+       * a toast and closes it). Another folder asked for meanwhile wins.
+       */
+      askZip: rxMethod<FileEntry>(
+        pipe(
+          map((entry) => {
+            const path = joinPath(store._folder(), entry.name);
+            const root = store.asRoot();
+            const url = filesApi.downloadFolderUrl(path, root);
+            patchState(store, { zipping: { entry, summary: null, url } });
+            return { entry, path, root, url };
+          }),
+          switchMap(({ entry, path, root, url }) =>
+            filesApi.summary(path, root).pipe(
+              tap((summary) => {
+                if (store.zipping()?.entry === entry)
+                  patchState(store, { zipping: { entry, summary, url } });
+              }),
+              catchError((error: unknown) => {
+                store._failed(error);
+                if (store.zipping()?.entry === entry) patchState(store, { zipping: null });
+                return EMPTY;
+              }),
+            ),
+          ),
+        ),
+      ),
+
+      closeZip(): void {
+        patchState(store, { zipping: null });
       },
 
       /** Deletes it (confirmed); deletes of several entries run side by side. */

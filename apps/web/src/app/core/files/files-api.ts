@@ -65,6 +65,12 @@ export class FilesApi {
     return `/api/files/download?${withRoot(params, root).toString()}`;
   }
 
+  /** Where the browser downloads a folder from, as a zip (an attachment, like a file). */
+  downloadFolderUrl(path: string, root = false): string {
+    const params = new HttpParams({ encoder: STRICT_QUERY_CODEC }).set('path', path);
+    return `/api/files/download-folder?${withRoot(params, root).toString()}`;
+  }
+
   /** Where an `<img>` loads a file's preview from (only real PNG, JPEG, WebP or GIF answer). */
   previewUrl(path: string, root = false): string {
     const params = new HttpParams({ encoder: STRICT_QUERY_CODEC }).set('path', path);

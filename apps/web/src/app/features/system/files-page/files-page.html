@@ -149,6 +149,7 @@
   (imageLoaded)="filesPageStore.previewImageLoaded()"
   (imageFailed)="filesPageStore.previewImageFailed()"
 />
+<ilex-folder-zip-dialog [zipping]="filesPageStore.zipping()" (closed)="filesPageStore.closeZip()" />
 <ilex-file-delete-dialog
   [deleting]="filesPageStore.deleting()"
   (confirm)="filesPageStore.delete($event)"

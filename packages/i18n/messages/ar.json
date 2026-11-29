@@ -1617,6 +1617,7 @@
     "actionsFor": "إجراءات {{name}}",
     "open": "فتح",
     "download": "تنزيل",
+    "downloadZip": "تنزيل كملف zip",
     "rename": "إعادة تسمية أو نقل",
     "delete": "حذف",
     "nameDialog": {
@@ -1641,6 +1642,20 @@
       "folderText_few": "يُحذف المجلد وكل ما فيه نهائيًا: {{count}} عناصر، {{size}}.",
       "folderText_many": "يُحذف المجلد وكل ما فيه نهائيًا: {{count}} عنصرًا، {{size}}.",
       "folderText_other": "يُحذف المجلد وكل ما فيه نهائيًا: {{count}} عنصر، {{size}}."
+    },
+    "zipDialog": {
+      "title": "تنزيل {{name}} كملف zip؟",
+      "folderText_zero": "لا شيء فيه، {{size}} قبل الضغط.",
+      "folderText_one": "عنصر واحد، {{size}} قبل الضغط.",
+      "folderText_two": "عنصران، {{size}} قبل الضغط.",
+      "folderText_few": "{{count}} عناصر، {{size}} قبل الضغط.",
+      "folderText_many": "{{count}} عنصرًا، {{size}} قبل الضغط.",
+      "folderText_other": "{{count}} عنصر، {{size}} قبل الضغط.",
+      "folderMore": "أكثر من {{count}} عنصر: قد يكون ملف zip كبيرًا.",
+      "counting": "جارٍ عدّ محتواه…",
+      "note": "لا يعرض التنزيل نسبة مئوية: لا يُعرف حجمه إلا في النهاية. ما لا يستطيع هذا الحساب قراءته يُترك ويُذكر في ilexarium-skipped.txt داخل ملف zip.",
+      "cancel": "إلغاء",
+      "confirm": "تنزيل"
     },
     "created": "أُنشئ المجلد {{name}}",
     "renamed": "تم الحفظ",

@@ -2,7 +2,7 @@ import type { FileEntry, FileSummary } from '@ilex/shared';
 
 /** What the user asked for on one entry of the list. */
 export interface FileAction {
-  kind: 'rename' | 'delete';
+  kind: 'rename' | 'delete' | 'zip';
   entry: FileEntry;
 }
 
@@ -13,6 +13,13 @@ export type NameRequest = { kind: 'newFolder' } | { kind: 'rename'; entry: FileE
 export interface FileDeletion {
   entry: FileEntry;
   summary: FileSummary | null;
+}
+
+/** A folder download being offered: how much is in it (null while counted) and its address. */
+export interface FolderZip {
+  entry: FileEntry;
+  summary: FileSummary | null;
+  url: string;
 }
 
 /** What the preview shows: loading, an image, text, or why it can't (`Translator` arguments). */

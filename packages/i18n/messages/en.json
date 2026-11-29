@@ -1509,6 +1509,7 @@
     "actionsFor": "Actions for {{name}}",
     "open": "Open",
     "download": "Download",
+    "downloadZip": "Download as zip",
     "rename": "Rename or move",
     "delete": "Delete",
     "nameDialog": {
@@ -1529,6 +1530,16 @@
       "counting": "Counting what’s in it…",
       "cancel": "Cancel",
       "confirm": "Delete"
+    },
+    "zipDialog": {
+      "title": "Download {{name}} as a zip?",
+      "folderText_one": "{{count}} item, {{size}} before compression.",
+      "folderText_other": "{{count}} items, {{size}} before compression.",
+      "folderMore": "More than {{count}} items: the zip may be large.",
+      "counting": "Counting what’s in it…",
+      "note": "The download shows no percentage: its size is known only at the end. Anything this account can’t read is left out and listed in ilexarium-skipped.txt inside the zip.",
+      "cancel": "Cancel",
+      "confirm": "Download"
     },
     "created": "Folder {{name}} created",
     "renamed": "Saved",

@@ -1509,6 +1509,7 @@
     "actionsFor": "Aktionen für {{name}}",
     "open": "Öffnen",
     "download": "Herunterladen",
+    "downloadZip": "Als ZIP herunterladen",
     "rename": "Umbenennen oder verschieben",
     "delete": "Löschen",
     "nameDialog": {
@@ -1529,6 +1530,16 @@
       "counting": "Inhalt wird gezählt…",
       "cancel": "Abbrechen",
       "confirm": "Löschen"
+    },
+    "zipDialog": {
+      "title": "{{name}} als ZIP herunterladen?",
+      "folderText_one": "{{count}} Eintrag, {{size}} vor dem Komprimieren.",
+      "folderText_other": "{{count}} Einträge, {{size}} vor dem Komprimieren.",
+      "folderMore": "Mehr als {{count}} Einträge: Die ZIP-Datei kann groß werden.",
+      "counting": "Inhalt wird gezählt…",
+      "note": "Der Download zeigt keinen Fortschritt in Prozent: Seine Größe steht erst am Ende fest. Was dieses Konto nicht lesen darf, fehlt und steht in ilexarium-skipped.txt in der ZIP-Datei.",
+      "cancel": "Abbrechen",
+      "confirm": "Herunterladen"
     },
     "created": "Ordner {{name}} erstellt",
     "renamed": "Gespeichert",

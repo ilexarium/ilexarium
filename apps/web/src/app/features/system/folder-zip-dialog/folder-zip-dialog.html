@@ -1,0 +1,33 @@
+<hlm-alert-dialog [state]="zipping() ? 'open' : 'closed'" (stateChanged)="stateChanged($event)">
+  <hlm-alert-dialog-content *hlmAlertDialogPortal>
+    @if (entry(); as entry) {
+      <hlm-alert-dialog-header>
+        <h2 hlmAlertDialogTitle class="break-words">
+          {{ 'files.zipDialog.title' | translate: { name: entry.name } }}
+        </h2>
+        <p hlmAlertDialogDescription aria-live="polite">
+          @if (summary(); as summary) {
+            @if (summary.truncated) {
+              {{ 'files.zipDialog.folderMore' | translate: { count: count() } }}
+            } @else {
+              {{ 'files.zipDialog.folderText' | plural: count() : { size: size() } }}
+            }
+          } @else {
+            {{ 'files.zipDialog.counting' | translate }}
+          }
+        </p>
+        <p class="text-sm text-muted-foreground">{{ 'files.zipDialog.note' | translate }}</p>
+      </hlm-alert-dialog-header>
+      <hlm-alert-dialog-footer>
+        <button hlmAlertDialogCancel>{{ 'files.zipDialog.cancel' | translate }}</button>
+        @if (summary()) {
+          <a hlmBtn [href]="url()" download (click)="closed.emit()">
+            {{ 'files.zipDialog.confirm' | translate }}
+          </a>
+        } @else {
+          <button hlmBtn disabled>{{ 'files.zipDialog.confirm' | translate }}</button>
+        }
+      </hlm-alert-dialog-footer>
+    }
+  </hlm-alert-dialog-content>
+</hlm-alert-dialog>

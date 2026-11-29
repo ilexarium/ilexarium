@@ -26,6 +26,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { HlmButton } from '@ui/button';
 import { HlmSkeleton } from '@ui/skeleton';
 import { FileDeleteDialog } from '../file-delete-dialog/file-delete-dialog';
+import { FolderZipDialog } from '../folder-zip-dialog/folder-zip-dialog';
 import { FileList } from '../file-list/file-list';
 import { FileNameDialog } from '../file-name-dialog/file-name-dialog';
 import { FilePreviewDialog } from '../file-preview-dialog/file-preview-dialog';
@@ -49,6 +50,7 @@ import { EmptyState } from '../../../shared/empty-state/empty-state';
   imports: [
     EmptyState,
     FileDeleteDialog,
+    FolderZipDialog,
     FileList,
     FileNameDialog,
     FilePreviewDialog,
@@ -156,6 +158,7 @@ export class FilesPage {
 
   protected act(action: FileAction): void {
     if (action.kind === 'rename') this.nameDialog().open({ kind: 'rename', entry: action.entry });
+    else if (action.kind === 'zip') this.filesPageStore.askZip(action.entry);
     else this.filesPageStore.askDelete(action.entry);
   }
 

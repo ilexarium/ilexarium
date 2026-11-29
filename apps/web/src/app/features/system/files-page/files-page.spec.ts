@@ -96,6 +96,8 @@ function fakeApi(session: LinuxSession | null) {
     ),
     downloadUrl: (path: string, root?: boolean) =>
       `/api/files/download?path=${encodeURIComponent(path)}${root ? '&root=true' : ''}`,
+    downloadFolderUrl: (path: string, root?: boolean) =>
+      `/api/files/download-folder?path=${encodeURIComponent(path)}${root ? '&root=true' : ''}`,
     previewUrl: (path: string, root?: boolean) =>
       `/api/files/preview?path=${encodeURIComponent(path)}${root ? '&root=true' : ''}`,
     text: vi.fn((_path: string, _root?: boolean) =>
@@ -547,6 +549,82 @@ describe('FilesPage', () => {
     await vi.waitFor(() => {
       fixture.detectChanges();
       expect(el.textContent).toContain('Open your files');
+    });
+  });
+
+  describe('a folder as a zip', () => {
+    const menuItems = () =>
+      [...document.querySelectorAll<HTMLElement>('[hlmDropdownMenuItem]')].map((b) =>
+        b.textContent!.trim(),
+      );
+    const zipLink = () => dialog()?.querySelector<HTMLAnchorElement>('a[download]') ?? null;
+
+    it('only on real folders, not on links to them or files', async () => {
+      const { openMenu, fixture } = await render();
+      await openMenu('Photos');
+      expect(menuItems()).toContain('Download as zip');
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      await fixture.whenStable();
+      document.querySelectorAll('.cdk-overlay-container').forEach((e) => e.remove());
+      await openMenu('music');
+      expect(menuItems()).not.toContain('Download as zip');
+      document.querySelectorAll('.cdk-overlay-container').forEach((e) => e.remove());
+      await openMenu('notes.txt');
+      expect(menuItems()).not.toContain('Download as zip');
+    });
+
+    it('shows how much is in it, then offers the download as a link; it closes on Download', async () => {
+      const { api, fixture, menu } = await render();
+      const store = fixture.debugElement.injector.get(FilesPageStore);
+      const counted = new Subject<FileSummary>();
+      api.summary.mockReturnValueOnce(counted);
+      await menu('Photos', 'Download as zip');
+      await vi.waitFor(() => expect(dialog()!.textContent).toContain('Download Photos as a zip?'));
+      expect(dialog()!.textContent).toContain('Counting');
+      expect(zipLink()).toBeNull();
+      expect(api.summary).toHaveBeenCalledWith('/home/anna/Photos', false);
+      counted.next({
+        type: 'folder',
+        files: 41,
+        folders: 2,
+        bytes: 5 * 1024 ** 2,
+        truncated: false,
+      });
+      await fixture.whenStable();
+      expect(dialog()!.textContent).toContain('43 items, 5.2 MB before compression.');
+      expect(dialog()!.textContent).toContain('ilexarium-skipped.txt');
+      expect(zipLink()!.getAttribute('href')).toBe(
+        '/api/files/download-folder?path=%2Fhome%2Fanna%2FPhotos',
+      );
+      zipLink()!.addEventListener('click', (event) => event.preventDefault());
+      zipLink()!.click();
+      expect(store.zipping()).toBeNull();
+      await vi.waitFor(() => expect(dialog()).toBeNull());
+    });
+
+    it('a count that fails says why and closes the dialog', async () => {
+      const { api, fixture, menu } = await render();
+      const error = vi.spyOn(toast, 'error');
+      api.summary.mockReturnValueOnce(throwError(() => httpError(403, 'permission_denied')));
+      await menu('Photos', 'Download as zip');
+      await vi.waitFor(() => expect(dialog()).toBeNull());
+      expect(error).toHaveBeenCalledWith('That didn’t work', {
+        description: 'Linux doesn’t allow this account to do that.',
+      });
+      await fixture.whenStable();
+    });
+
+    it('as root: counted and downloaded as root', async () => {
+      const { api, fixture, button, menu } = await render(UNLOCKED);
+      button('As anna')!.click();
+      await vi.waitFor(() => expect(button('As root')).toBeDefined());
+      await fixture.whenStable();
+      await menu('Photos', 'Download as zip');
+      await vi.waitFor(() => expect(zipLink()).not.toBeNull());
+      expect(api.summary).toHaveBeenCalledWith('/home/anna/Photos', true);
+      expect(zipLink()!.getAttribute('href')).toBe(
+        '/api/files/download-folder?path=%2Fhome%2Fanna%2FPhotos&root=true',
+      );
     });
   });
 
