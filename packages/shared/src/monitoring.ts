@@ -32,7 +32,7 @@ export const networkInterfaceStatsSchema = z.object({
 });
 export type NetworkInterfaceStats = z.infer<typeof networkInterfaceStatsSchema>;
 
-/** Taken every 2 s. */
+/** Taken at the live interval (Settings → General). */
 export const systemSampleSchema = z.object({
   at: epochMs,
   cpu: z.object({

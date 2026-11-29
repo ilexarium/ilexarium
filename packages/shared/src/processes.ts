@@ -104,7 +104,7 @@ export const processesSummarySchema = z.object({
 });
 export type ProcessesSummary = z.infer<typeof processesSummarySchema>;
 
-/** The `processes` topic's snapshot and updates: every process, every 2 s. */
+/** The `processes` topic's snapshot and updates: every process, at the live interval (at least 1 s). */
 export const processesUpdateSchema = z.object({
   processes: z.array(processSchema),
   summary: processesSummarySchema,
