@@ -9,7 +9,6 @@ import {
   ReplaySubject,
   repeat,
   share,
-  timer,
 } from 'rxjs';
 import { DockerService } from '../docker/docker.service.js';
 import { cpuUsagePercent } from '../host/proc-parsers.js';
@@ -37,8 +36,8 @@ interface Run {
 /**
  * The `processes` topic: every process, read from /proc at the live interval (at least 1 s) —
  * only while someone has the page open. CPU % is per core between two readings (0 in the
- * first), like htop; the summary's is the whole machine's. Containers are named from Docker's list, looked up
- * again every 10 s (a process in a container without a name yet shows "a container").
+ * first), like htop; the summary's is the whole machine's. Containers are named from Docker's
+ * list, looked up again every 10 s (a process in a container without a name yet shows "a container").
  */
 @Injectable()
 export class ProcessesTopic implements TopicSource<'processes'> {
@@ -56,7 +55,9 @@ export class ProcessesTopic implements TopicSource<'processes'> {
     return defer(() => this.read(run)).pipe(
       repeat({
         delay: () =>
-          timer(Math.max(this.settingsService.liveIntervalMs(), MIN_CONTAINER_INTERVAL_MS)),
+          this.settingsService.nextTick(
+            Math.max(this.settingsService.liveIntervalMs(), MIN_CONTAINER_INTERVAL_MS),
+          ),
       }),
       filter((update): update is ProcessesUpdate => update !== null),
       finalize(() => this.end(run)),

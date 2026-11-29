@@ -7,7 +7,7 @@ import {
   type LiveIntervalMs,
   SETTINGS_ERROR_CODES,
 } from '@ilex/shared';
-import { type Observable, Subject } from 'rxjs';
+import { type Observable, race, Subject, take, timer } from 'rxjs';
 import { AuditService } from '../audit/audit.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SETTINGS_ROW_ID } from './settings.constants.js';
@@ -26,6 +26,8 @@ function toLiveInterval(value: number | undefined): LiveIntervalMs {
 export class SettingsService implements OnModuleInit {
   private interval: LiveIntervalMs = DEFAULT_LIVE_INTERVAL_MS;
   private readonly changes = new Subject<void>();
+  /** One change at a time, so each audit entry's `from` is the value it replaced. */
+  private changing: Promise<unknown> = Promise.resolve();
   readonly changes$: Observable<void> = this.changes.asObservable();
 
   constructor(
@@ -42,12 +44,26 @@ export class SettingsService implements OnModuleInit {
     return this.interval;
   }
 
+  /** A topic's wait for its next reading, cut short by a change so the new pace starts at once. */
+  nextTick(ms: number): Observable<unknown> {
+    return race(timer(ms), this.changes$.pipe(take(1)));
+  }
+
   settings(): AppSettings {
     return { liveIntervalMs: this.interval };
   }
 
   /** Recorded first: no record, no change. Applies at once, without a restart. */
-  async changeLiveInterval(to: LiveIntervalMs, { user, ip }: SettingsActor): Promise<AppSettings> {
+  changeLiveInterval(to: LiveIntervalMs, actor: SettingsActor): Promise<AppSettings> {
+    const change = this.changing.then(() => this.applyLiveInterval(to, actor));
+    this.changing = change.catch(() => undefined);
+    return change;
+  }
+
+  private async applyLiveInterval(
+    to: LiveIntervalMs,
+    { user, ip }: SettingsActor,
+  ): Promise<AppSettings> {
     const entry = {
       action: 'settings.live_interval.update' as const,
       userId: user.id,

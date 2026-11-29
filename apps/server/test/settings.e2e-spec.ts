@@ -34,6 +34,8 @@ describe('settings (e2e)', () => {
   });
 
   afterEach(() => app.close());
+  // Later suites read the stored setting when their app starts.
+  afterAll(() => resetDatabaseBeforeStart());
 
   it('needs a session on both routes', async () => {
     const anonymous = (method: 'get' | 'put', path: string) =>

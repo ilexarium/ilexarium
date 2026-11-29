@@ -92,6 +92,27 @@ describe('GeneralPage', () => {
     expect(success).not.toHaveBeenCalled();
   });
 
+  it('shows a refused choice under the choices', async () => {
+    const { el, api, choose, save } = await render();
+    api.changeLiveInterval.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 400,
+            error: {
+              message: 'Validation failed',
+              errors: [
+                { field: 'liveIntervalMs', code: 'custom', message: 'validation.optionInvalid' },
+              ],
+            },
+          }),
+      ),
+    );
+    await choose('5 s');
+    await save();
+    expect(el.textContent).toContain('Choose one of the options');
+  });
+
   it('says when the settings can’t be loaded', async () => {
     const { el } = await render(() => throwError(() => new HttpErrorResponse({ status: 500 })));
     expect(el.querySelector('[role="alert"]')!.textContent).toContain(

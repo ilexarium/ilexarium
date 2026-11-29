@@ -76,6 +76,30 @@ describe('SettingsService', () => {
     expect(audits[0]).toMatchObject({ userId: 'u1', username: 'anna', ip: '127.0.0.1' });
   });
 
+  it('makes one change at a time, each recorded with the value it replaced', async () => {
+    await service.onModuleInit();
+    await Promise.all([
+      service.changeLiveInterval(500, ACTOR),
+      service.changeLiveInterval(10_000, ACTOR),
+    ]);
+    expect(audits.filter((a) => a.outcome === 'success').map((a) => a.details)).toEqual([
+      { from: 2_000, to: 500 },
+      { from: 500, to: 10_000 },
+    ]);
+    expect(service.liveIntervalMs()).toBe(10_000);
+  });
+
+  it('goes on with the next change after a failed one', async () => {
+    await service.onModuleInit();
+    saveFails = true;
+    const failed = service.changeLiveInterval(500, ACTOR).catch(() => 'failed');
+    expect(await failed).toBe('failed');
+    saveFails = false;
+    await expect(service.changeLiveInterval(5_000, ACTOR)).resolves.toEqual({
+      liveIntervalMs: 5_000,
+    });
+  });
+
   it('announces nothing when the value stays', async () => {
     await service.onModuleInit();
     const changes = vi.fn();

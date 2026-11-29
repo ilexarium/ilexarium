@@ -65,8 +65,8 @@ interface Run {
 /**
  * The `containers` topic. While someone is subscribed: the container list (refreshed on Docker
  * events, and every 10 s as a fallback), one stats stream per running container, and an update
- * at the live interval (at least 1 s). Unsubscribed, every stream is closed. Docker unreachable → `dockerAvailable: false`,
- * retried at each refresh. Chart history: 15 minutes per container, dropped when it is removed.
+ * at the live interval (at least 1 s). Unsubscribed, every stream is closed. Docker unreachable
+ * → `dockerAvailable: false`, retried at each refresh. Chart history: 15 minutes per container, dropped when it is removed.
  */
 @Injectable()
 export class ContainersService implements TopicSource<'containers'> {

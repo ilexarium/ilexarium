@@ -54,8 +54,8 @@ describe('ProcessesTopic', () => {
     await vi.advanceTimersByTimeAsync(2 * 2_000);
     expect(published).toHaveLength(3);
 
-    settings.set(5_000);
-    await vi.advanceTimersByTimeAsync(2_000); // the wait already begun
+    settings.set(5_000); // the wait under way ends: a reading at once
+    await vi.advanceTimersByTimeAsync(0);
     expect(published).toHaveLength(4);
     await vi.advanceTimersByTimeAsync(4_999);
     expect(published).toHaveLength(4);

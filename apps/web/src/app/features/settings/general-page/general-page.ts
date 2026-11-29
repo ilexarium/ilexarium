@@ -12,6 +12,7 @@ import { HlmCardImports } from '@ui/card';
 import { HlmRadioGroupImports } from '@ui/radio-group';
 import { HlmSkeleton } from '@ui/skeleton';
 import { Formatter } from '../../../shared/format/formatter';
+import { FieldErrors } from '../../../shared/forms/field-errors';
 import { FormErrors } from '../../../shared/forms/form-errors';
 import { toSubmissionErrors } from '../../../shared/forms/submission-errors';
 import { GeneralPageStore } from './general-page-store';
@@ -20,6 +21,7 @@ import { GeneralPageStore } from './general-page-store';
 @Component({
   selector: 'ilex-general-page',
   imports: [
+    FieldErrors,
     FormErrors,
     FormField,
     FormRoot,

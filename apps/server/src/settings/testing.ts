@@ -1,5 +1,5 @@
 import { DEFAULT_LIVE_INTERVAL_MS, type LiveIntervalMs } from '@ilex/shared';
-import { Subject } from 'rxjs';
+import { type Observable, race, Subject, take, timer } from 'rxjs';
 import type { SettingsService } from './settings.service.js';
 
 /** The settings the live topics read, changed by the test. */
@@ -10,6 +10,10 @@ export class FakeSettings {
 
   liveIntervalMs(): LiveIntervalMs {
     return this.interval;
+  }
+
+  nextTick(ms: number): Observable<unknown> {
+    return race(timer(ms), this.changes$.pipe(take(1)));
   }
 
   set(ms: LiveIntervalMs): void {

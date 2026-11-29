@@ -12,7 +12,8 @@ import type { AppStats, AppTrends } from './apps.model';
  * container's history is its own (its own sample times; a stopped one keeps its old points), so
  * the lines are summed by time: one step per sample, a container counting as nothing where it
  * has no point — but carried over the steps up to the slowest live interval, so a sample that
- * lands in another step than its neighbours' leaves no dip. Null when none of them runs with stats (all stopped, or the first frame not there yet).
+ * lands in another step than its neighbours' leaves no dip. Null when none of them runs with
+ * stats (all stopped, or the first frame not there yet).
  */
 export function appStats(
   containers: readonly Container[],

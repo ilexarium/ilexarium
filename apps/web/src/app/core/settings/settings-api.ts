@@ -3,7 +3,6 @@ import { inject, Service } from '@angular/core';
 import type { AppSettings, LiveIntervalUpdate } from '@ilex/shared';
 import type { Observable } from 'rxjs';
 
-/** The server's app-wide settings. */
 @Service()
 export class SettingsApi {
   private readonly http = inject(HttpClient);

@@ -112,7 +112,9 @@ export class SystemMetricsService implements TopicSource<'system'> {
       }),
       repeat({
         delay: () =>
-          timer(run.sampled ? this.settingsService.liveIntervalMs() : FIRST_SAMPLE_DELAY_MS),
+          run.sampled
+            ? this.settingsService.nextTick(this.settingsService.liveIntervalMs())
+            : timer(FIRST_SAMPLE_DELAY_MS),
       }),
       pairwise(),
       concatMap(([previous, current]) => this.sample(run, previous, current)),

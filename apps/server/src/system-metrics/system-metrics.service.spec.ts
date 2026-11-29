@@ -142,18 +142,19 @@ describe('SystemMetricsService', () => {
     await vi.advanceTimersByTimeAsync(FIRST_SAMPLE_DELAY_MS + 2 * SAMPLE_INTERVAL_MS);
     expect(published).toHaveLength(3);
 
-    settings.set(500);
-    await vi.advanceTimersByTimeAsync(SAMPLE_INTERVAL_MS); // the wait already begun, then 0.5 s
+    settings.set(500); // the wait under way ends: a reading at once
+    await vi.advanceTimersByTimeAsync(0);
+    expect(published).toHaveLength(4);
     await vi.advanceTimersByTimeAsync(4 * 500);
     expect(published).toHaveLength(8);
 
     settings.set(10_000);
-    await vi.advanceTimersByTimeAsync(500); // the wait already begun
-    const before = published.length;
-    await vi.advanceTimersByTimeAsync(9_000);
-    expect(published).toHaveLength(before);
-    await vi.advanceTimersByTimeAsync(1_000);
-    expect(published).toHaveLength(before + 1);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(published).toHaveLength(9);
+    await vi.advanceTimersByTimeAsync(9_999);
+    expect(published).toHaveLength(9);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(published).toHaveLength(10);
   });
 
   it('computes CPU %, memory, swap and network rates', async () => {
