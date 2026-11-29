@@ -26,8 +26,16 @@ export class BackupStatusReader {
 
   async status(): Promise<BackupsStatus> {
     const plan = await this.prisma.backupPlan.findUnique({ where: { id: 1 } });
-    const restore = await this.prisma.backupRestore.findFirst({ orderBy: { startedAt: 'desc' } });
+    const [restore, kept] = await Promise.all([
+      this.prisma.backupRestore.findFirst({ orderBy: { startedAt: 'desc' } }),
+      this.prisma.backupRestore.findMany({
+        where: { setAsideDeletedAt: null, NOT: { setAside: { isEmpty: true } } },
+        orderBy: { startedAt: 'asc' },
+      }),
+    ]);
     const restoreView = restore ? this.backupRestores.view(restore, TOPIC_LINES) : null;
+    // Their output isn't shown: what they set aside is.
+    const keptPrevious = kept.map((row) => ({ ...this.backupRestores.view(row), output: [] }));
     if (!plan) {
       return {
         configured: false,
@@ -38,6 +46,7 @@ export class BackupStatusReader {
         lastRun: null,
         items: [],
         restore: restoreView,
+        keptPrevious,
         lastCheck: null,
       };
     }
@@ -92,6 +101,7 @@ export class BackupStatusReader {
         lastStatus: last?.status ?? null,
       })),
       restore: restoreView,
+      keptPrevious,
       lastCheck: lastCheck
         ? {
             at: lastCheck.finishedAt.toISOString(),

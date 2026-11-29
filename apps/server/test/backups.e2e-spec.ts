@@ -280,11 +280,8 @@ describe.skipIf(!BORG)('backups (e2e, real Borg)', () => {
     const [setAside] = restore.setAside;
     expect(readFileSync(join(setAside, 'index.html'), 'utf8')).toBe('broken');
 
-    // Its backups can't be deleted while the restore keeps the previous version (its record would
-    // go with them) — and nothing changed.
-    const refused = await api().delete(`/backups/items/${service.id}?archives=delete`).expect(409);
-    expect(refused.body.code).toBe('backup_set_aside_kept');
-    expect((await plan()).items.find((i) => i.id === service.id)!.removed).toBe(false);
+    const status = (await api().get('/backups/status').expect(200)).body;
+    expect(status.keptPrevious.map((r: { id: string }) => r.id)).toEqual([restore.id]);
 
     const discarded = await api().delete(`/backups/restores/${restore.id}/previous`).expect(200);
     expect(discarded.body.setAsideDeleted).toBe(true);
@@ -435,6 +432,16 @@ describe.skipIf(!BORG)('backups (e2e, real Borg)', () => {
 
   it('removes an item keeping its backups, then deletes them when asked', async () => {
     const folder = (await plan()).items.find((i) => i.kind === 'folder')!;
+    // Restored back where it was first: the previous version outlives the item's backups.
+    const [archive] = (await api().get(`/backups/items/${folder.id}/archives`).expect(200)).body
+      .archives;
+    const started = await api()
+      .post('/backups/restores', { itemId: folder.id, archive: archive.name, target: null })
+      .expect(202);
+    const restore = await finishedRestore(started.body.restoreId);
+    expect(restore.status, restore.output.join('\n')).toBe('succeeded');
+    expect(restore.setAside.length).toBeGreaterThan(0);
+
     await api().delete(`/backups/items/${folder.id}`).expect(204);
     const kept = (await plan()).items.find((i) => i.id === folder.id)!;
     expect(kept.removed).toBe(true);
@@ -443,6 +450,13 @@ describe.skipIf(!BORG)('backups (e2e, real Borg)', () => {
     ).toHaveLength(1);
     await api().delete(`/backups/items/${folder.id}?archives=delete`).expect(204);
     expect((await plan()).items.find((i) => i.id === folder.id)).toBeUndefined();
+    const keptPrevious = (await api().get('/backups/status').expect(200)).body.keptPrevious;
+    expect(keptPrevious).toMatchObject([
+      { id: restore.id, itemId: null, setAside: restore.setAside },
+    ]);
+    await api().delete(`/backups/restores/${restore.id}/previous`).expect(200);
+    for (const path of restore.setAside) expect(existsSync(path)).toBe(false);
+    expect((await api().get('/backups/status').expect(200)).body.keptPrevious).toEqual([]);
     const platform = (await plan()).items.find((i) => i.kind === 'platform')!;
     await api().delete(`/backups/items/${platform.id}`).expect(400);
   }, 60_000);

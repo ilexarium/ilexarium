@@ -229,7 +229,7 @@
     "backup_restore_not_found": "There is nothing to delete for this restore.",
     "backup_run_not_found": "That backup run is not in the history (any more).",
     "invalid_plan": "The backup program refused this change. Nothing was changed.",
-    "backup_set_aside_kept": "A restore still keeps the previous version of this. Delete that first (on the restore), then its backups.",
+    "backup_set_aside_kept": "It may be the only whole copy: the restore didn’t finish. Restore again, or move it back yourself.",
     "invalid_request": "The request wasn't valid.",
     "disk_not_found": "This disk isn't connected any more.",
     "disk_in_use": "This disk is in use: mounted already, swap, or part of another device.",
@@ -980,6 +980,11 @@
       "choose": "Choose this folder",
       "cancel": "Cancel",
       "failed": "Couldn't open the folder"
+    },
+    "kept": {
+      "title": "Previous versions kept by restores",
+      "itemDeleted": "Backups deleted",
+      "restoredAt": "restored {{at}}"
     },
     "restore": {
       "title": "Restore",

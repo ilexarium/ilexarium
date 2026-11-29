@@ -504,7 +504,8 @@ export type BackupRestorePhase = z.infer<typeof backupRestorePhaseSchema>;
 
 export const backupRestoreSchema = z.object({
   id: z.uuid(),
-  itemId: z.uuid(),
+  /** Null: the item's backups were deleted since (its set-aside folders may still be kept). */
+  itemId: z.uuid().nullable(),
   archive: z.string(),
   /** Null: back where it was. */
   targetPath: z.string().nullable(),
@@ -615,6 +616,8 @@ export const backupsStatusSchema = z.object({
   ),
   /** The latest restore (its progress), or null. */
   restore: backupRestoreSchema.nullable(),
+  /** Every restore still keeping a previous version (set aside, not deleted), oldest first. */
+  keptPrevious: z.array(backupRestoreSchema),
   /** The latest repository check. */
   lastCheck: z
     .object({ at: z.iso.datetime(), status: backupStatusSchema, errorCode: z.string().nullable() })

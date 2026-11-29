@@ -1,0 +1,52 @@
+<section hlmCard aria-labelledby="kept-previous-title">
+  <div hlmCardHeader>
+    <h2 hlmCardTitle id="kept-previous-title">{{ 'backups.kept.title' | translate }}</h2>
+  </div>
+  <ul hlmCardContent class="grid gap-3">
+    @for (restore of restores(); track restore.id) {
+      <li class="grid gap-2 rounded-md border p-3 text-sm">
+        <p class="font-medium">
+          @if (label(restore); as label) {
+            <span [attr.dir]="label.ltr ? 'ltr' : null" class="break-all">{{ label.text }}</span>
+          } @else {
+            {{ 'backups.kept.itemDeleted' | translate }}
+          }
+          <span class="font-normal text-muted-foreground">
+            ·
+            {{
+              'backups.kept.restoredAt' | translate: { at: formatter.dateTime(restore.startedAt) }
+            }}
+          </span>
+        </p>
+        <p>
+          {{
+            (deletable(restore)
+              ? 'backups.restore.setAside'
+              : 'backups.restore.setAsideInterrupted'
+            ) | translate
+          }}
+        </p>
+        <ul class="grid gap-1">
+          @for (path of restore.setAside; track path) {
+            <li>
+              <code class="break-all" dir="ltr">{{ path }}</code>
+            </li>
+          }
+        </ul>
+        <!-- Interrupted, or failed while putting it back: it may be the only whole copy. -->
+        @if (deletable(restore)) {
+          <button
+            hlmBtn
+            variant="outline"
+            size="sm"
+            class="justify-self-start"
+            [disabled]="pending().includes(restore.id)"
+            (click)="discard.emit(restore.id)"
+          >
+            {{ 'backups.restore.discard' | translate }}
+          </button>
+        }
+      </li>
+    }
+  </ul>
+</section>

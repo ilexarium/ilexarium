@@ -14,6 +14,7 @@ import { BackupSetup } from '../backup-setup/backup-setup';
 import { BACKUPS_TABS, RESTORE_SHOWN_MS } from '../backups.constants';
 import type { BackupsTab, ItemLabel, ItemRow } from '../backups.model';
 import { ItemSheet } from '../item-sheet/item-sheet';
+import { KeptPrevious } from '../kept-previous/kept-previous';
 import { PassphraseCard } from '../passphrase-card/passphrase-card';
 import { RecoverCard } from '../recover-card/recover-card';
 import { RecoverDialog } from '../recover-dialog/recover-dialog';
@@ -41,6 +42,7 @@ import { BackupsPageStore } from './store/backups-page-store';
     HlmSkeleton,
     HlmTabsImports,
     ItemSheet,
+    KeptPrevious,
     PassphraseCard,
     RecoverCard,
     RecoverDialog,
@@ -105,6 +107,26 @@ export class BackupsPage {
       ? restore
       : null;
   });
+
+  protected readonly restoreLabel = computed((): ItemLabel => {
+    const itemId = this.restore()?.itemId;
+    if (!itemId) return { text: this.translator.t('backups.kept.itemDeleted'), ltr: false };
+    return this.labels().get(itemId) ?? { text: '', ltr: false };
+  });
+
+  /** Older restores still keeping a previous version: the latest one's card shows its own. */
+  protected readonly keptPrevious = computed(() => {
+    const shown = this.restore()?.id;
+    return (this.backupsPageStore.status()?.keptPrevious ?? []).filter((r) => r.id !== shown);
+  });
+
+  /** Restores whose previous version is being deleted. */
+  protected readonly discarding = computed(() =>
+    this.backupsPageStore
+      .pending()
+      .filter((key) => key.startsWith('discard:'))
+      .map((key) => key.slice('discard:'.length)),
+  );
 
   /** The app's template's note after a restore (e.g. "restore the database in Immich"). */
   protected readonly restoreNote = computed(() => {

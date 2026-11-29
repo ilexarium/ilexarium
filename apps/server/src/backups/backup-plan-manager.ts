@@ -201,7 +201,6 @@ export class BackupPlanManager {
           apiError('The platform is always backed up', BACKUP_ERROR_CODES.itemFixed),
         );
       }
-      if (deleteArchives) await this.backupChecks.checkNoSetAside(id);
       if (!item.removedAt) {
         await this.applyPlanChange(actor, (tx) =>
           tx.backupItem.update({ where: { id }, data: { removedAt: new Date() } }),

@@ -124,7 +124,7 @@ export class BackupRestores {
       where: { id },
       include: { item: { select: { project: true } } },
     });
-    if (!row || row.status !== 'succeeded' || !row.appWasRunning || !row.item.project) {
+    if (!row || row.status !== 'succeeded' || !row.appWasRunning || !row.item?.project) {
       throw new NotFoundException(apiError('Nothing to apply', BACKUP_ERROR_CODES.restoreNotFound));
     }
     const started = await this.appManager.apply(

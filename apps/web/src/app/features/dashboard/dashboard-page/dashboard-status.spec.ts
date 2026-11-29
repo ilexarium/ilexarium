@@ -66,6 +66,7 @@ const backups = (change: Partial<BackupsStatus> = {}): BackupsStatus => ({
   lastRun: null,
   items: [],
   restore: null,
+  keptPrevious: [],
   lastCheck: null,
   ...change,
 });

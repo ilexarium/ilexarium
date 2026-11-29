@@ -109,6 +109,7 @@ const status = (change: Partial<BackupsStatus> = {}): BackupsStatus => ({
   lastRun: null,
   items: [],
   restore: null,
+  keptPrevious: [],
   lastCheck: null,
   ...change,
 });
@@ -161,6 +162,7 @@ async function render(
         ],
       }),
     ),
+    discardPrevious: vi.fn(() => of(null)),
     applyRestored: vi.fn(() =>
       of({ name: 'immich', folder: '/home/anna/apps/immich', task: null }),
     ),
@@ -585,6 +587,78 @@ describe('BackupsPage with a plan', () => {
     store.loadArchives(IMMICH_ITEM);
     await vi.waitFor(() => expect(api.archives).toHaveBeenCalledTimes(3));
     expect(toastError).toHaveBeenCalledTimes(1);
+  });
+
+  it('lists older restores still keeping a previous version, one whose item’s backups were deleted too', async () => {
+    const { el, api, asPerson, pushStatus, button } = await render(plan());
+    const kept = (id: string, itemId: string | null, path: string, startedAt: string) => ({
+      id,
+      itemId,
+      archive: 'a',
+      targetPath: null,
+      setAside: [path],
+      setAsideDeleted: false,
+      appWasRunning: false,
+      warnings: [],
+      status: 'succeeded' as const,
+      phase: 'done' as const,
+      errorCode: null,
+      startedAt,
+      finishedAt: startedAt,
+      output: [],
+    });
+    const older = kept(
+      '0193a000-0000-7000-8000-0000000000b1',
+      null,
+      '/srv/old.ilex-before-restore',
+      ago(72),
+    );
+    const latest = kept(
+      '0193a000-0000-7000-8000-0000000000b2',
+      FOLDER_ITEM,
+      '/srv/docs.ilex-before-restore',
+      ago(1),
+    );
+    await pushStatus(status({ restore: latest, keptPrevious: [older, latest] }));
+    const card = el.querySelector('ilex-kept-previous')!;
+    expect(card.textContent).toContain('Backups deleted');
+    expect(card.textContent).toContain('/srv/old.ilex-before-restore');
+    // The latest restore keeps its own card: not listed twice.
+    expect(card.textContent).not.toContain('/srv/docs.ilex-before-restore');
+    expect(el.querySelector('ilex-restore-status')!.textContent).toContain(
+      '/srv/docs.ilex-before-restore',
+    );
+
+    card.querySelector<HTMLButtonElement>('button')!.click();
+    expect(asPerson).toHaveBeenCalled();
+    expect(api.discardPrevious).toHaveBeenCalledWith(older.id);
+  });
+
+  it('names the latest restore of an item whose backups were deleted', async () => {
+    const { el, pushStatus } = await render(plan());
+    const at = ago(1);
+    await pushStatus(
+      status({
+        restore: {
+          id: '0193a000-0000-7000-8000-0000000000b3',
+          itemId: null,
+          archive: 'a',
+          targetPath: null,
+          setAside: ['/srv/old.ilex-before-restore'],
+          setAsideDeleted: false,
+          appWasRunning: false,
+          warnings: [],
+          status: 'succeeded',
+          phase: 'done',
+          errorCode: null,
+          startedAt: at,
+          finishedAt: at,
+          output: [],
+        },
+      }),
+    );
+    expect(el.querySelector('ilex-restore-status h2')!.textContent).toContain('Backups deleted');
+    expect(el.querySelector('ilex-kept-previous')).toBeNull();
   });
 
   it('applies a restored app’s settings as the person, in its own folder', async () => {

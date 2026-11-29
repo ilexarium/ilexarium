@@ -11,6 +11,7 @@ const status: BackupsStatus = {
   lastRun: null,
   items: [],
   restore: null,
+  keptPrevious: [],
   lastCheck: null,
 };
 

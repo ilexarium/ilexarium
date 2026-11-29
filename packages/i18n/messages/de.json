@@ -229,7 +229,7 @@
     "backup_restore_not_found": "Für diese Wiederherstellung gibt es nichts zu löschen.",
     "backup_run_not_found": "Dieser Backup-Lauf ist nicht (mehr) im Verlauf.",
     "invalid_plan": "Das Backup-Programm hat diese Änderung abgelehnt. Es wurde nichts geändert.",
-    "backup_set_aside_kept": "Eine Wiederherstellung bewahrt noch die vorherige Version davon auf. Lösche zuerst diese (bei der Wiederherstellung), dann die Backups.",
+    "backup_set_aside_kept": "Das ist vielleicht die einzige vollständige Kopie: Die Wiederherstellung wurde nicht beendet. Stelle erneut wieder her oder verschiebe sie selbst zurück.",
     "invalid_request": "Die Anfrage war ungültig.",
     "disk_not_found": "Dieses Laufwerk ist nicht mehr angeschlossen.",
     "disk_in_use": "Dieses Laufwerk wird verwendet: bereits eingebunden, als Auslagerungsspeicher oder als Teil eines anderen Geräts.",
@@ -980,6 +980,11 @@
       "choose": "Diesen Ordner wählen",
       "cancel": "Abbrechen",
       "failed": "Der Ordner konnte nicht geöffnet werden"
+    },
+    "kept": {
+      "title": "Vorherige Versionen aus Wiederherstellungen",
+      "itemDeleted": "Backups gelöscht",
+      "restoredAt": "wiederhergestellt {{at}}"
     },
     "restore": {
       "title": "Wiederherstellen",

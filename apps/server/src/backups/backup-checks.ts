@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
 import { dirname } from 'node:path';
-import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import {
   BACKUP_ERROR_CODES,
   BACKUP_FILESYSTEMS,
@@ -229,21 +229,6 @@ export class BackupChecks {
       ? skipsProblem(change.skip ?? [], path)
       : { code: BACKUP_ERROR_CODES.itemFixed, message: 'A folder item without its folder' };
     if (problem) throw validationFailed([{ field: 'skip', ...problem }]);
-  }
-
-  /** An item's backups can't be deleted while a restore's set-aside folders depend on its record. */
-  async checkNoSetAside(itemId: string): Promise<void> {
-    const waiting = await this.prisma.backupRestore.count({
-      where: { itemId, setAsideDeletedAt: null, NOT: { setAside: { isEmpty: true } } },
-    });
-    if (waiting > 0) {
-      throw new ConflictException(
-        apiError(
-          'Delete the previous version kept by a restore first',
-          BACKUP_ERROR_CODES.setAsideKept,
-        ),
-      );
-    }
   }
 
   /**

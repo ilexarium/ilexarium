@@ -191,27 +191,28 @@ model BackupCheck {
 
 /// A restore of one archive, run as its own unit; its progress and result from the program's files.
 model BackupRestore {
-  id                String     @id @default(uuid(7)) @db.Uuid
-  itemId            String     @db.Uuid
-  item              BackupItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  id                String      @id @default(uuid(7)) @db.Uuid
+  /// Null: the item's backups were deleted; the record stays while it keeps folders set aside.
+  itemId            String?     @db.Uuid
+  item              BackupItem? @relation(fields: [itemId], references: [id], onDelete: SetNull)
   archive           String
   /// A new folder it went to; null: back where it was.
   targetPath        String?
   /// Back where it was: the folders set aside (the way back), until "Delete previous version".
-  setAside          String[]   @default([])
-  setAsideDeletedAt DateTime?  @db.Timestamptz(3)
+  setAside          String[]    @default([])
+  setAsideDeletedAt DateTime?   @db.Timestamptz(3)
   /// Back where it was, an app that was running: "Apply the restored settings" is offered until used.
-  appWasRunning     Boolean    @default(false)
+  appWasRunning     Boolean     @default(false)
   /// Succeeded with warnings: Borg's, and folders the backup didn't hold.
-  warnings          String[]   @default([])
+  warnings          String[]    @default([])
   status            JobStatus
   phase             String?
   errorCode         String?
-  output            String     @default("")
-  startedById       String?    @db.Uuid
-  startedBy         User?      @relation(fields: [startedById], references: [id], onDelete: SetNull)
-  startedAt         DateTime   @default(now()) @db.Timestamptz(3)
-  finishedAt        DateTime?  @db.Timestamptz(3)
+  output            String      @default("")
+  startedById       String?     @db.Uuid
+  startedBy         User?       @relation(fields: [startedById], references: [id], onDelete: SetNull)
+  startedAt         DateTime    @default(now()) @db.Timestamptz(3)
+  finishedAt        DateTime?   @db.Timestamptz(3)
 
   @@index([startedAt])
 }
