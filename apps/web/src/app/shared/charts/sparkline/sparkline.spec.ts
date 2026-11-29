@@ -48,6 +48,9 @@ describe('Sparkline', () => {
     expect(paths[0].getAttribute('d')).toMatch(/ Z$/);
     expect(paths[1].getAttribute('stroke-dasharray')).toBeNull();
     expect(paths[2].getAttribute('stroke-dasharray')).toBe('4 3');
+    // Fades in when it first appears, unless the person asked for less motion.
+    for (const path of paths)
+      expect(path.getAttribute('class')).toContain('motion-safe:starting:opacity-0');
   });
 
   it('scales to a fixed top when given one', async () => {

@@ -146,6 +146,9 @@ describe('AppsPage', () => {
     expect(card.textContent).toContain('100 MB');
     expect(card.textContent).toContain('Not backed up');
     expect(card.textContent).toContain('~/apps/music');
+    // No history yet: the lines' boxes are there, empty, so their arrival moves nothing.
+    expect(card.querySelectorAll('ilex-sparkline')).toHaveLength(2);
+    expect(card.querySelectorAll('ilex-sparkline path')).toHaveLength(0);
     const tile = el.querySelector<HTMLAnchorElement>('a[data-add-tile]')!;
     expect(tile.getAttribute('href')).toBe('/apps/new');
     expect(tile.className).toContain('border-dashed');

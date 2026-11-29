@@ -298,18 +298,22 @@
 </ng-template>
 
 <!-- Decorative: the value beside it says it in words. -->
+<!-- Its box kept from the start, so the line arriving moves nothing. -->
 <ng-template #cpuTrend let-row>
-  @if (row.cpuTrend; as trend) {
+  @if (row.state === 'running') {
     <ilex-sparkline
       class="h-6 w-8 shrink-0 max-xl:mt-1 max-xl:w-20"
-      [series]="trend.series"
-      [max]="trend.max"
+      [series]="row.cpuTrend?.series ?? []"
+      [max]="row.cpuTrend?.max"
     />
   }
 </ng-template>
 
 <ng-template #memoryTrend let-row>
-  @if (row.memoryTrend; as series) {
-    <ilex-sparkline class="h-6 w-8 shrink-0 max-xl:mt-1 max-xl:w-20" [series]="series" />
+  @if (row.state === 'running') {
+    <ilex-sparkline
+      class="h-6 w-8 shrink-0 max-xl:mt-1 max-xl:w-20"
+      [series]="row.memoryTrend ?? []"
+    />
   }
 </ng-template>

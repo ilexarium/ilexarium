@@ -286,7 +286,7 @@ describe('ContainersTable', () => {
   it('keeps names, images and ports left to right, in the table and the cards', async () => {
     const { el, cards } = await render(snapshot(web));
     const ltr = (root: Element) =>
-      [...root.querySelectorAll('[dir="ltr"]')].map((node) => node.textContent!.trim());
+      [...root.querySelectorAll('[dir="ltr"]:not(svg)')].map((node) => node.textContent!.trim());
     expect(ltr(el.querySelector('tbody')!)).toEqual([
       'jellyfin,',
       'jellyfin/jellyfin:10.11',
@@ -360,10 +360,11 @@ describe('ContainersTable', () => {
     expect(running.querySelector('ilex-sparkline')!.getAttribute('aria-hidden')).toBe('true');
   });
 
-  it('draws no line from a single point', async () => {
+  it('draws no line from a single point, but keeps its place', async () => {
     const one = withHistory(web);
     const { el } = await render({ ...one, history: { a1: one.history['a1'].slice(1) } });
-    expect(el.querySelector('ilex-sparkline')).toBeNull();
+    expect(el.querySelectorAll('tbody ilex-sparkline')).toHaveLength(2);
+    expect(el.querySelector('ilex-sparkline path')).toBeNull();
   });
 
   it('colours each container dot by its state, and none of them moves', async () => {

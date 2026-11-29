@@ -11,11 +11,11 @@
         {{ stats() ? formatter.percent(stats()!.cpuPercent) : '—' }}
       </p>
     </div>
-    @if (trends().cpu; as trend) {
-      <ilex-sparkline class="mt-auto h-12" [series]="trend.series" [max]="trend.max" />
-    } @else {
-      <div class="h-12"></div>
-    }
+    <ilex-sparkline
+      class="mt-auto h-12"
+      [series]="trends().cpu?.series ?? []"
+      [max]="trends().cpu?.max"
+    />
   </section>
   <section
     class="flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card"
@@ -32,11 +32,7 @@
         {{ stats() ? formatter.bytes(stats()!.memoryUsedBytes) : '—' }}
       </p>
     </div>
-    @if (trends().memory; as series) {
-      <ilex-sparkline class="mt-auto h-12" [series]="series" />
-    } @else {
-      <div class="h-12"></div>
-    }
+    <ilex-sparkline class="mt-auto h-12" [series]="trends().memory ?? []" />
   </section>
 </div>
 
@@ -61,16 +57,16 @@
           <span class="flex items-center gap-4 text-xs tabular-nums">
             <span class="flex items-center gap-1.5">
               <span class="sr-only">{{ 'apps.stats.cpu' | translate }}</span>
-              @if (row.trends.cpu; as trend) {
-                <ilex-sparkline class="h-5 w-10" [series]="trend.series" [max]="trend.max" />
-              }
+              <ilex-sparkline
+                class="h-5 w-10"
+                [series]="row.trends.cpu?.series ?? []"
+                [max]="row.trends.cpu?.max"
+              />
               <span class="min-w-10">{{ row.cpu ?? '—' }}</span>
             </span>
             <span class="flex items-center gap-1.5">
               <span class="sr-only">{{ 'apps.stats.memory' | translate }}</span>
-              @if (row.trends.memory; as series) {
-                <ilex-sparkline class="h-5 w-10" [series]="series" />
-              }
+              <ilex-sparkline class="h-5 w-10" [series]="row.trends.memory ?? []" />
               <span class="min-w-14">{{ row.memory ?? '—' }}</span>
             </span>
             <a

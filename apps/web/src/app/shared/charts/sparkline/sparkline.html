@@ -6,11 +6,17 @@
   class="block size-full overflow-visible"
 >
   @if (area(); as area) {
-    <path [attr.d]="area.d" [style.fill]="area.color" fill-opacity="0.14" />
+    <path
+      [attr.d]="area.d"
+      [style.fill]="area.color"
+      fill-opacity="0.14"
+      class="motion-safe:transition-opacity motion-safe:duration-500 motion-safe:starting:opacity-0"
+    />
   }
   @for (line of lines(); track $index) {
     <path
       [attr.d]="line.d"
+      class="motion-safe:transition-opacity motion-safe:duration-500 motion-safe:starting:opacity-0"
       fill="none"
       [style.stroke]="line.color"
       stroke-width="2"

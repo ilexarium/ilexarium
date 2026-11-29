@@ -35,20 +35,20 @@
       <dt class="text-xs text-muted-foreground">{{ 'apps.stats.cpu' | translate }}</dt>
       <dd class="flex items-center gap-2 tabular-nums">
         <span class="min-w-12">{{ stats() ? formatter.percent(stats()!.cpuPercent) : '—' }}</span>
-        @if (trends().cpu; as trend) {
-          <ilex-sparkline class="h-6 w-16" [series]="trend.series" [max]="trend.max" />
-        }
+        <ilex-sparkline
+          class="h-6 w-16"
+          [series]="trends().cpu?.series ?? []"
+          [max]="trends().cpu?.max"
+        />
       </dd>
     </div>
     <div class="grid gap-1">
       <dt class="text-xs text-muted-foreground">{{ 'apps.stats.memory' | translate }}</dt>
       <dd class="flex items-center gap-2 tabular-nums">
-        <span class="min-w-12">{{
+        <span class="min-w-14">{{
           stats() ? formatter.bytes(stats()!.memoryUsedBytes) : '—'
         }}</span>
-        @if (trends().memory; as series) {
-          <ilex-sparkline class="h-6 w-16" [series]="series" />
-        }
+        <ilex-sparkline class="h-6 w-16" [series]="trends().memory ?? []" />
       </dd>
     </div>
   </dl>
