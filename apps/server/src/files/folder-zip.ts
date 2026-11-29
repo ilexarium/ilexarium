@@ -11,8 +11,10 @@ import {
   KERNEL_VIEWS,
   ROOT_FOLDER_NAME,
   SKIPPED_LIST_NAME,
+  SKIPPED_MAX_LINES,
   STORED_EXTENSIONS,
   ZIP64_FROM_BYTES,
+  ZIP_MAX_ENTRIES,
 } from './folder-zip.constants.js';
 
 type SkipReason =
@@ -41,9 +43,14 @@ export function shouldCompress(name: string): boolean {
   return dot <= 0 || !STORED_EXTENSIONS.has(name.slice(dot + 1).toLowerCase());
 }
 
-/** The text of `ilexarium-skipped.txt`: one line per path, with why. */
-export function skippedList(folder: string, skipped: Skipped[]): string {
+/**
+ * The text of `ilexarium-skipped.txt`: one line per path, with why, `more` counted past
+ * SKIPPED_MAX_LINES; `cut` when the zip stopped at ZIP_MAX_ENTRIES.
+ */
+export function skippedList(folder: string, skipped: Skipped[], more = 0, cut = false): string {
   const lines = skipped.map(({ path, reason }) => `${path}\t${reason}`);
+  if (more) lines.push(`… and ${more} more`);
+  if (cut) lines.push(`The zip stopped at ${ZIP_MAX_ENTRIES} entries: the rest isn't in it.`);
   return `Not in this zip of ${folder}:\n\n${lines.join('\n')}\n`;
 }
 
@@ -82,7 +89,15 @@ export async function zipFolder(sftp: Sftp, folder: string, onRead: () => void):
   // A PassThrough (yazl's types say only NodeJS.ReadableStream).
   const output = zip.outputStream as unknown as Readable;
   const skipped: Skipped[] = [];
+  let skippedMore = 0;
+  const skip = (path: string, reason: SkipReason) => {
+    if (skipped.length < SKIPPED_MAX_LINES) skipped.push({ path, reason });
+    else skippedMore++;
+  };
   let stopped = false;
+  let entryCount = 0;
+  /** At ZIP_MAX_ENTRIES: the walk ends, the zip is finished. */
+  let cut = false;
   let reading: Readable | null = null;
   output.once('close', () => {
     stopped = true;
@@ -97,7 +112,7 @@ export async function zipFolder(sftp: Sftp, folder: string, onRead: () => void):
     try {
       stream = await sftp.readStream(path);
     } catch (error) {
-      skipped.push({ path, reason: skipReason(error) });
+      skip(path, skipReason(error));
       return;
     }
     if (stopped) {
@@ -134,7 +149,7 @@ export async function zipFolder(sftp: Sftp, folder: string, onRead: () => void):
     entries?: { filename: string; attrs: Stats }[],
   ): Promise<void> => {
     if (isKernelView(path)) {
-      skipped.push({ path, reason: 'kernel view' });
+      skip(path, 'kernel view');
       return;
     }
     let list = entries;
@@ -142,19 +157,23 @@ export async function zipFolder(sftp: Sftp, folder: string, onRead: () => void):
       try {
         list = await sftp.entries(path);
       } catch (error) {
-        skipped.push({ path, reason: skipReason(error) });
+        skip(path, skipReason(error));
         return;
       }
     }
     zip.addEmptyDirectory(name, entryOptions(attrs));
     list.sort((a, b) => (a.filename < b.filename ? -1 : a.filename > b.filename ? 1 : 0));
     for (const entry of list) {
-      if (stopped) return;
+      if (stopped || cut) return;
+      if (++entryCount >= ZIP_MAX_ENTRIES) {
+        cut = true;
+        return;
+      }
       const childPath = posix.join(path, entry.filename);
       const childName = `${name}/${entry.filename}`;
       // yazl reads a backslash as a separator: `..\x` would leave the folder.
       if (entry.filename.includes('\\')) {
-        skipped.push({ path: childPath, reason: 'backslash in its name' });
+        skip(childPath, 'backslash in its name');
         continue;
       }
       switch (entry.attrs.mode & S_IFMT) {
@@ -172,11 +191,11 @@ export async function zipFolder(sftp: Sftp, folder: string, onRead: () => void):
               compress: false,
             });
           } catch (error) {
-            skipped.push({ path: childPath, reason: skipReason(error) });
+            skip(childPath, skipReason(error));
           }
           break;
         default:
-          skipped.push({ path: childPath, reason: 'special file' });
+          skip(childPath, 'special file');
       }
     }
   };
@@ -185,10 +204,14 @@ export async function zipFolder(sftp: Sftp, folder: string, onRead: () => void):
     try {
       await walk(folder, zipTopName(folder), top, first);
       if (stopped) return;
-      if (skipped.length) {
-        zip.addBuffer(Buffer.from(skippedList(folder, skipped)), SKIPPED_LIST_NAME, {
-          mode: 0o100644,
-        });
+      if (skipped.length || cut) {
+        zip.addBuffer(
+          Buffer.from(skippedList(folder, skipped, skippedMore, cut)),
+          SKIPPED_LIST_NAME,
+          {
+            mode: 0o100644,
+          },
+        );
       }
       zip.end();
     } catch (error) {

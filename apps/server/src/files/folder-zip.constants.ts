@@ -1,6 +1,15 @@
 /** Beside the folder at the top of the zip, so it never clashes with a file inside the folder. */
 export const SKIPPED_LIST_NAME = 'ilexarium-skipped.txt';
 
+/**
+ * yazl keeps every entry until the end (for the zip's directory), a few hundred bytes each: the
+ * zip ends here, a note in the skipped list, so `/` as root can't fill the app's memory.
+ */
+export const ZIP_MAX_ENTRIES = 100_000;
+
+/** The skipped list's lines, at most; the rest are counted. */
+export const SKIPPED_MAX_LINES = 10_000;
+
 /** The name at the top of the zip when the folder is `/`. */
 export const ROOT_FOLDER_NAME = 'root';
 

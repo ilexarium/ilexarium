@@ -6,7 +6,7 @@ import type { Readable } from 'node:stream';
 import { buffer } from 'node:stream/consumers';
 import { Sftp } from '../linux-sessions/sftp.js';
 import { fakeSftp } from '../linux-sessions/testing.js';
-import { SKIPPED_LIST_NAME } from './folder-zip.constants.js';
+import { SKIPPED_LIST_NAME, ZIP_MAX_ENTRIES } from './folder-zip.constants.js';
 import { unzip } from './testing.js';
 import { isKernelView, shouldCompress, skippedList, zipFolder, zipTopName } from './folder-zip.js';
 
@@ -176,5 +176,11 @@ describe('zip names and choices', () => {
         { path: '/srv/s', reason: 'special file' },
       ]),
     ).toBe('Not in this zip of /srv:\n\n/srv/a\tpermission denied\n/srv/s\tspecial file\n');
+  });
+
+  it('the skipped list is cut at its limit, and says when the zip stopped at its own', () => {
+    const text = skippedList('/srv', [{ path: '/srv/a', reason: 'gone' }], 2, true);
+    expect(text).toContain('/srv/a\tgone\n… and 2 more\n');
+    expect(text).toContain(`The zip stopped at ${ZIP_MAX_ENTRIES} entries`);
   });
 });
