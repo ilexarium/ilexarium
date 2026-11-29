@@ -28,7 +28,8 @@ import {
   S_IFMT,
   S_IFREG,
 } from './files.constants.js';
-import type { Download, PreviewImage } from './files.model.js';
+import type { Download, FolderDownload, PreviewImage } from './files.model.js';
+import { zipFolder, zipTopName } from './folder-zip.js';
 import type { AuditAction } from '../audit/audit-actions.js';
 import { protectedFolder } from './protected-folders.js';
 
@@ -83,6 +84,9 @@ export function permissions(mode: number): string {
  */
 @Injectable()
 export class FilesService {
+  /** App sessions with a folder download running: one at a time each. */
+  private readonly folderDownloads = new Set<string>();
+
   constructor(
     private readonly linuxSessions: LinuxSessions,
     private readonly systemReader: SystemReader,
@@ -171,6 +175,27 @@ export class FilesService {
     // A long download as root keeps sudo unlocked while bytes flow.
     if (root) stream.on('data', () => this.linuxSessions.usedRoot(appSessionId));
     return { name: posix.basename(target), size: info.size, stream };
+  }
+
+  /** A folder as a zip, streamed (`folder-zip.ts`); one at a time per sign-in. */
+  async downloadFolder(appSessionId: string, path: string, root = false): Promise<FolderDownload> {
+    if (this.folderDownloads.has(appSessionId)) {
+      throw linuxError(FILES_ERROR_CODES.downloadBusy, 'A folder download is running already');
+    }
+    const { sftp } = this.linuxSessions.sftp(appSessionId, { root });
+    const target = posix.normalize(path);
+    this.folderDownloads.add(appSessionId);
+    try {
+      // A long download as root keeps sudo unlocked while bytes flow.
+      const stream = await zipFolder(sftp, target, () => {
+        if (root) this.linuxSessions.usedRoot(appSessionId);
+      });
+      stream.once('close', () => this.folderDownloads.delete(appSessionId));
+      return { name: `${zipTopName(target)}.zip`, stream };
+    } catch (error) {
+      this.folderDownloads.delete(appSessionId);
+      throw toFilesError(error);
+    }
   }
 
   /**

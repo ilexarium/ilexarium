@@ -10,6 +10,7 @@ import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { UsersService } from '../src/users/users.service.js';
+import { unzip } from '../src/files/testing.js';
 import { resetDatabase } from './database.js';
 import { testHasher } from './realtime-client.js';
 
@@ -48,6 +49,13 @@ describe.skipIf(!sshdUp)('files (e2e)', () => {
       request(origin).delete(`/api${path}`).set('Origin', origin).set('Cookie', cookie),
   });
   const q = (value: string) => encodeURIComponent(value);
+  /** A response's raw bytes (supertest parses only what it knows). */
+  const bytes = (req: request.Test) =>
+    req.buffer(true).parse((res, done) => {
+      const chunks: Buffer[] = [];
+      res.on('data', (chunk: Buffer) => chunks.push(chunk));
+      res.on('end', () => done(null, Buffer.concat(chunks)));
+    });
   const names = async (path: string) =>
     (
       (
@@ -198,6 +206,23 @@ describe.skipIf(!sshdUp)('files (e2e)', () => {
       truncated: false,
     });
 
+    const top = folder.split('/').pop()!;
+    await api().post('/files/folder', { parent: folder, name: 'empty' }).expect(204);
+    const zip = await bytes(api().get(`/files/download-folder?path=${q(folder)}`)).expect(200);
+    expect(zip.headers['content-type']).toBe('application/zip');
+    expect(zip.headers['content-disposition']).toBe(`attachment; filename="${top}.zip"`);
+    expect(zip.headers['x-content-type-options']).toBe('nosniff');
+    expect(zip.headers['content-security-policy']).toBe("default-src 'none'; sandbox");
+    expect(zip.headers['content-length']).toBeUndefined();
+    const entries = await unzip(zip.body as Buffer);
+    expect(entries.map((e) => [e.name, e.content])).toEqual([
+      [`${top}/`, ''],
+      [`${top}/empty/`, ''],
+      [`${top}/sub/`, ''],
+      [`${top}/sub/a.txt`, 'aaa'],
+      [`${top}/sub/page.html`, 'replaced'],
+    ]);
+
     await api()
       .delete(`/files?path=${q(folder)}`)
       .expect(204);
@@ -315,6 +340,30 @@ describe.skipIf(!sshdUp)('files (e2e)', () => {
       .expect(204);
   });
 
+  it('zips a folder as anna: what she can’t read is listed, not sent; refusals before any byte', async () => {
+    // Root's only, both of them: anna sees the names, never the contents.
+    const zip = await bytes(api().get(`/files/download-folder?path=${q('/etc/sudoers.d')}`)).expect(
+      200,
+    );
+    const entries = await unzip(zip.body as Buffer);
+    expect(entries.map((e) => e.name)).toEqual(['sudoers.d/', 'ilexarium-skipped.txt']);
+    expect(entries[1].content).toContain('/etc/sudoers.d/README\tpermission denied');
+    expect(entries[1].content).toContain('/etc/sudoers.d/anna\tpermission denied');
+
+    const bob = await api()
+      .get(`/files/download-folder?path=${q('/home/bob')}`)
+      .expect(403);
+    expect(bob.body.code).toBe('permission_denied');
+    const file = await api()
+      .get(`/files/download-folder?path=${q('/etc/hostname')}`)
+      .expect(409);
+    expect(file.body.code).toBe('wrong_type');
+    const missing = await api()
+      .get(`/files/download-folder?path=${q('/nowhere')}`)
+      .expect(404);
+    expect(missing.body.code).toBe('file_not_found');
+  });
+
   it('as administrator: root through anna’s own unlocked sudo, closed when it locks', async () => {
     const asRoot = (path: string) => `/files/list?path=${q(path)}&root=true`;
     expect((await api().get(asRoot('/root')).expect(403)).body.code).toBe('sudo_required');
@@ -338,6 +387,11 @@ describe.skipIf(!sshdUp)('files (e2e)', () => {
       })
       .expect(200);
     expect((secret.body as Buffer).toString()).toBe('secret\n');
+    const bobsZip = await bytes(
+      api().get(`/files/download-folder?path=${q('/home/bob')}&root=true`),
+    ).expect(200);
+    const bobs = await unzip(bobsZip.body as Buffer);
+    expect(bobs.find((e) => e.name === 'bob/private.txt')?.content).toBe('secret\n');
     const preview = await api()
       .get(`/files/text?path=${q('/home/bob/private.txt')}&root=true`)
       .expect(200);

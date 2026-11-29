@@ -45,6 +45,11 @@ export class Sftp {
     );
   }
 
+  /** A link's target, as it's written (not resolved). */
+  readlink(path: string): Promise<string> {
+    return call<string>((done) => this.sftp.readlink(path, done));
+  }
+
   entries(path: string): Promise<{ filename: string; attrs: Stats }[]> {
     return call((done) => this.sftp.readdir(path, done));
   }

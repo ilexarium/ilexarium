@@ -18,9 +18,22 @@ export function fakeSftp(): SFTPWrapper {
       fs.readdir(path, (error, names) =>
         done(cb)(
           error,
-          names?.map((filename) => ({ filename, attrs: {} })),
+          names?.map((filename) => {
+            // Like OpenSSH's: the entry itself (links not followed), times in seconds.
+            const stats = fs.lstatSync(`${path}/${filename}`);
+            const attrs = {
+              mode: stats.mode,
+              size: stats.size,
+              uid: stats.uid,
+              gid: stats.gid,
+              mtime: Math.floor(stats.mtimeMs / 1000),
+              atime: Math.floor(stats.atimeMs / 1000),
+            };
+            return { filename, attrs };
+          }),
         ),
       ),
+    readlink: (path: string, cb: never) => fs.readlink(path, done(cb)),
     // ssh2's handle stands in for an opened file; here the path is opened again by the stream.
     open: (path: string, _flags: string, cb: (e: Error | null, handle?: Buffer) => void) =>
       fs.open(path, 'r', (error, fd) => {

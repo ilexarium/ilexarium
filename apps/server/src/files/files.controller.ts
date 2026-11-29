@@ -142,6 +142,24 @@ export class FilesController {
     await pipeline(file.stream, res).catch(() => res.destroy());
   }
 
+  /** A folder as a zip, an attachment like a file; no length, it's known only at the end. */
+  @Get('download-folder')
+  async downloadFolder(
+    @Query() { path, root }: FilePathQueryDto,
+    @CurrentSession() session: { id: string },
+    @Res() res: Response,
+  ): Promise<void> {
+    const zip = await this.filesService.downloadFolder(session.id, path, root === 'true');
+    res.status(200).set({
+      'Content-Type': 'application/zip',
+      'Content-Disposition': contentDisposition(zip.name),
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+      'Cache-Control': 'no-store',
+    });
+    await pipeline(zip.stream, res).catch(() => res.destroy());
+  }
+
   /**
    * An image for the preview, its type checked from its bytes; sandboxed and never sniffed, so
    * even opened in a tab of its own it can't run as the app.

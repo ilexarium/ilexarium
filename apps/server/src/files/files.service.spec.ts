@@ -360,3 +360,53 @@ describe('FilesService previews', () => {
     });
   });
 });
+
+describe('FilesService.downloadFolder', () => {
+  let dir: string;
+  let files: FilesService;
+  let usedRoot: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'files-'));
+    mkdirSync(join(dir, 'share'));
+    writeFileSync(join(dir, 'share', 'a'), Buffer.alloc(128 * 1024, 1));
+    usedRoot = vi.fn();
+    const linuxSessions = {
+      sftp: () => ({ sftp: new Sftp(fakeSftp()), username: 'anna' }),
+      usedRoot,
+    } as unknown as LinuxSessions;
+    files = new FilesService(linuxSessions, {} as SystemReader, {} as AuditService);
+  });
+
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+  it('one at a time per sign-in; the next once the first has ended', async () => {
+    const first = await files.downloadFolder('s1', join(dir, 'share'));
+    expect(first.name).toBe('share.zip');
+    await expect(files.downloadFolder('s1', join(dir, 'share'))).rejects.toMatchObject({
+      response: { code: 'download_busy' },
+    });
+    const other = await files.downloadFolder('s2', join(dir, 'share'));
+    other.stream.destroy();
+
+    first.stream.resume();
+    await new Promise((ok) => first.stream.once('close', ok));
+    const again = await files.downloadFolder('s1', join(dir, 'share'));
+    again.stream.destroy();
+  });
+
+  it('a refusal frees the sign-in at once', async () => {
+    await expect(files.downloadFolder('s1', join(dir, 'share', 'a'))).rejects.toMatchObject({
+      response: { code: 'wrong_type' },
+    });
+    const next = await files.downloadFolder('s1', join(dir, 'share'));
+    next.stream.destroy();
+  });
+
+  it('as root, keeps sudo unlocked while bytes flow', async () => {
+    const zip = await files.downloadFolder('s1', join(dir, 'share'), true);
+    zip.stream.resume();
+    await new Promise((ok) => zip.stream.once('close', ok));
+    expect(usedRoot).toHaveBeenCalledWith('s1');
+  });
+});
