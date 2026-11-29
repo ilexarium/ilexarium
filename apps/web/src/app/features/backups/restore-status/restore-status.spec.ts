@@ -110,6 +110,12 @@ describe('RestoreStatus', () => {
     fixture.componentInstance.restore.set(restore({ status: 'succeeded', appWasRunning: false }));
     await fixture.whenStable();
     expect(apply()).toBeUndefined();
+    // Its backups deleted since: nothing left to apply it to.
+    fixture.componentInstance.restore.set(
+      restore({ status: 'succeeded', appWasRunning: true, itemId: null }),
+    );
+    await fixture.whenStable();
+    expect(apply()).toBeUndefined();
   });
 
   it('says it failed, with its output', async () => {

@@ -15,20 +15,26 @@ const row = (change: Partial<BackupItem> = {}): ItemRow => ({
 
 @Component({
   imports: [RemoveItemDialog],
-  template: `<ilex-remove-item-dialog [labels]="labels" (remove)="removals.push($event)" />`,
+  template: `<ilex-remove-item-dialog
+    [labels]="labels"
+    [unfinishedRestore]="unfinished"
+    (remove)="removals.push($event)"
+  />`,
 })
 class Host {
   readonly dialog = viewChild.required(RemoveItemDialog);
   readonly labels = new Map<string, ItemLabel>([[ITEM, { text: '/srv/ilex/docs', ltr: true }]]);
   readonly removals: ItemRemoval[] = [];
+  unfinished: string[] = [];
 }
 
 const dialog = () => document.querySelector<HTMLElement>('[role="alertdialog"]')!;
 const confirm = (text: string) =>
   [...dialog().querySelectorAll('button')].find((b) => b.textContent?.trim() === text)!.click();
 
-async function open(item: ItemRow) {
+async function open(item: ItemRow, unfinished: string[] = []) {
   const fixture = TestBed.createComponent(Host);
+  fixture.componentInstance.unfinished = unfinished;
   await fixture.whenStable();
   fixture.componentInstance.dialog().open(item);
   await vi.waitFor(() => expect(document.querySelector('[role="alertdialog"]')).not.toBeNull());
@@ -63,5 +69,13 @@ describe('RemoveItemDialog', () => {
     confirm('Delete backups');
     await fixture.whenStable();
     expect(fixture.componentInstance.removals).toEqual([{ itemId: ITEM, deleteArchives: true }]);
+  });
+
+  it('warns before deleting the backups of an item whose unfinished restore keeps the previous version', async () => {
+    const fixture = await open(row(), [ITEM]);
+    expect(dialog().textContent).not.toContain('may be the only whole copy');
+    dialog().querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
+    await fixture.whenStable();
+    expect(dialog().textContent).toContain('may be the only whole copy');
   });
 });

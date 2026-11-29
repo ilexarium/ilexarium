@@ -31,11 +31,15 @@ export class BackupStatusReader {
       this.prisma.backupRestore.findMany({
         where: { setAsideDeletedAt: null, NOT: { setAside: { isEmpty: true } } },
         orderBy: { startedAt: 'asc' },
+        omit: { output: true },
       }),
     ]);
     const restoreView = restore ? this.backupRestores.view(restore, TOPIC_LINES) : null;
     // Their output isn't shown: what they set aside is.
-    const keptPrevious = kept.map((row) => ({ ...this.backupRestores.view(row), output: [] }));
+    const keptPrevious = kept.map((row) => ({
+      ...this.backupRestores.view({ ...row, output: '' }),
+      output: [],
+    }));
     if (!plan) {
       return {
         configured: false,

@@ -15,6 +15,8 @@ import type { ItemLabel, ItemRemoval, ItemRow } from '../backups.model';
 })
 export class RemoveItemDialog {
   readonly labels = input<Map<string, ItemLabel>>(new Map());
+  /** Items whose unfinished restore keeps what may be the only whole copy beside their folders. */
+  readonly unfinishedRestore = input<string[]>([]);
   readonly remove = output<ItemRemoval>();
 
   private readonly dialog = viewChild.required(HlmAlertDialog);

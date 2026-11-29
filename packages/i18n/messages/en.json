@@ -964,6 +964,7 @@
     "remove": {
       "title": "Stop backing up {{name}}?",
       "text": "Its existing backups are kept, so you can still restore them.",
+      "unfinishedRestore": "A restore of this didn’t finish: the version from before it, kept beside its folders, may be the only whole copy. It stays until you delete it.",
       "alsoDelete": "Also delete its backups (this can't be undone)",
       "deleteTitle": "Delete the backups of {{name}}?",
       "deleteText": "All its backups are deleted from the disk. This can't be undone.",

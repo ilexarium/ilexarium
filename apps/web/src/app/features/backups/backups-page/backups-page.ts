@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
+import { previousVersionDeletable } from '@ilex/shared';
 import { TranslatePipe } from '@ngx-translate/core';
 import { HlmSkeleton } from '@ui/skeleton';
 import { HlmTabsImports } from '@ui/tabs';
@@ -119,6 +120,13 @@ export class BackupsPage {
     const shown = this.restore()?.id;
     return (this.backupsPageStore.status()?.keptPrevious ?? []).filter((r) => r.id !== shown);
   });
+
+  /** Items with an unfinished restore keeping a previous version: deleting their backups warns. */
+  protected readonly unfinishedRestoreItems = computed(() =>
+    (this.backupsPageStore.status()?.keptPrevious ?? [])
+      .filter((r) => r.itemId && !previousVersionDeletable(r))
+      .map((r) => r.itemId!),
+  );
 
   /** Restores whose previous version is being deleted. */
   protected readonly discarding = computed(() =>

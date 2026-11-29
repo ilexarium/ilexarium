@@ -26,6 +26,11 @@
           {{ 'backups.remove.alsoDelete' | translate }}
         </label>
       }
+      @if (removal.deleteArchives && unfinishedRestore().includes(removal.row.item.id)) {
+        <p class="text-sm font-medium text-destructive" role="alert">
+          {{ 'backups.remove.unfinishedRestore' | translate }}
+        </p>
+      }
       <hlm-alert-dialog-footer>
         <button hlmAlertDialogCancel>{{ 'backups.remove.cancel' | translate }}</button>
         <button

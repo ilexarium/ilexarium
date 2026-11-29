@@ -964,6 +964,7 @@
     "remove": {
       "title": "{{name}} nicht mehr sichern?",
       "text": "Die vorhandenen Backups bleiben erhalten, du kannst sie also weiterhin wiederherstellen.",
+      "unfinishedRestore": "Eine Wiederherstellung davon wurde nicht beendet: Die Version von davor liegt neben den Ordnern und ist vielleicht die einzige vollständige Kopie. Sie bleibt, bis du sie löschst.",
       "alsoDelete": "Auch die Backups löschen (kann nicht rückgängig gemacht werden)",
       "deleteTitle": "Die Backups von {{name}} löschen?",
       "deleteText": "Alle Backups werden vom Laufwerk gelöscht. Das kann nicht rückgängig gemacht werden.",

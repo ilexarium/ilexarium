@@ -112,7 +112,11 @@
     (remove)="fromSheet('remove')"
     (closed)="backupsPageStore.closeSheet()"
   />
-  <ilex-remove-item-dialog [labels]="labels()" (remove)="backupsPageStore.removeItem($event)" />
+  <ilex-remove-item-dialog
+    [labels]="labels()"
+    [unfinishedRestore]="unfinishedRestoreItems()"
+    (remove)="backupsPageStore.removeItem($event)"
+  />
   <ilex-restore-dialog
     [archives]="backupsPageStore.archives()?.list ?? null"
     [labels]="labels()"

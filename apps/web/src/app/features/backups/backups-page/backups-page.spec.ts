@@ -629,6 +629,7 @@ describe('BackupsPage with a plan', () => {
       '/srv/docs.ilex-before-restore',
     );
 
+    expect(card.textContent).not.toContain('Check the restored folders');
     card.querySelector<HTMLButtonElement>('button')!.click();
     expect(asPerson).toHaveBeenCalled();
     expect(api.discardPrevious).toHaveBeenCalledWith(older.id);

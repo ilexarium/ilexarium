@@ -6,10 +6,10 @@
     @for (restore of restores(); track restore.id) {
       <li class="grid gap-2 rounded-md border p-3 text-sm">
         <p class="font-medium">
-          @if (label(restore); as label) {
-            <span [attr.dir]="label.ltr ? 'ltr' : null" class="break-all">{{ label.text }}</span>
-          } @else {
+          @if (restore.itemId === null) {
             {{ 'backups.kept.itemDeleted' | translate }}
+          } @else if (label(restore.itemId); as label) {
+            <span [attr.dir]="label.ltr ? 'ltr' : null" class="break-all">{{ label.text }}</span>
           }
           <span class="font-normal text-muted-foreground">
             ·
@@ -35,6 +35,9 @@
         </ul>
         <!-- Interrupted, or failed while putting it back: it may be the only whole copy. -->
         @if (deletable(restore)) {
+          @if (restore.warnings.length > 0) {
+            <p class="font-medium">{{ 'backups.restore.checkBeforeDiscard' | translate }}</p>
+          }
           <button
             hlmBtn
             variant="outline"

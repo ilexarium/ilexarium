@@ -6,10 +6,7 @@ import { HlmCardImports } from '@ui/card';
 import { Formatter } from '../../../shared/format/formatter';
 import type { ItemLabel } from '../backups.model';
 
-/**
- * Older restores still keeping a previous version (the latest restore has its own card), also of
- * items whose backups were deleted since. UI only: the clicks go out.
- */
+/** Also restores of items whose backups were deleted since: their record outlives the item. */
 @Component({
   selector: 'ilex-kept-previous',
   imports: [HlmButton, HlmCardImports, TranslatePipe],
@@ -25,8 +22,8 @@ export class KeptPrevious {
 
   readonly discard = output<string>();
 
-  protected label(restore: BackupRestore): ItemLabel | null {
-    return (restore.itemId && this.labels().get(restore.itemId)) || null;
+  protected label(itemId: string | null): ItemLabel | undefined {
+    return itemId ? this.labels().get(itemId) : undefined;
   }
 
   protected deletable(restore: BackupRestore): boolean {
