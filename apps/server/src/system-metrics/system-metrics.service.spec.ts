@@ -1,11 +1,8 @@
 import { Logger } from '@nestjs/common';
 import { type DiskUsage, HISTORY_WINDOW_MS, type HostInfo, type SystemUpdate } from '@ilex/shared';
 import { RealtimeSubscriptions } from '../realtime/realtime-subscriptions.js';
-import {
-  DISK_INTERVAL_MS,
-  FIRST_SAMPLE_DELAY_MS,
-  SAMPLE_INTERVAL_MS,
-} from './system-metrics.constants.js';
+import { FakeSettings } from '../settings/testing.js';
+import { DISK_INTERVAL_MS, FIRST_SAMPLE_DELAY_MS } from './system-metrics.constants.js';
 import { SystemMetricsService } from './system-metrics.service.js';
 import type { SystemReader } from '../host/system-reader.js';
 import type { CpuTimes, MemoryInfo, NetCounters } from '../host/host.model.js';
@@ -91,8 +88,11 @@ class FakeReader {
   }
 }
 
+const SAMPLE_INTERVAL_MS = 2_000;
+
 describe('SystemMetricsService', () => {
   let reader: FakeReader;
+  let settings: FakeSettings;
   let service: SystemMetricsService;
   let published: SystemUpdate[];
   let subscription: Subscription | undefined;
@@ -103,8 +103,10 @@ describe('SystemMetricsService', () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: new Date('2026-10-11T12:00:00Z') });
     reader = new FakeReader();
+    settings = new FakeSettings();
     service = new SystemMetricsService(
       reader as unknown as SystemReader,
+      settings.asService,
       new RealtimeSubscriptions(),
     );
     published = [];
@@ -133,6 +135,25 @@ describe('SystemMetricsService', () => {
 
     await vi.advanceTimersByTimeAsync(3 * SAMPLE_INTERVAL_MS);
     expect(published).toHaveLength(4);
+  });
+
+  it('follows a change of the live interval in the middle of a run', async () => {
+    start();
+    await vi.advanceTimersByTimeAsync(FIRST_SAMPLE_DELAY_MS + 2 * SAMPLE_INTERVAL_MS);
+    expect(published).toHaveLength(3);
+
+    settings.set(500);
+    await vi.advanceTimersByTimeAsync(SAMPLE_INTERVAL_MS); // the wait already begun, then 0.5 s
+    await vi.advanceTimersByTimeAsync(4 * 500);
+    expect(published).toHaveLength(8);
+
+    settings.set(10_000);
+    await vi.advanceTimersByTimeAsync(500); // the wait already begun
+    const before = published.length;
+    await vi.advanceTimersByTimeAsync(9_000);
+    expect(published).toHaveLength(before);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(published).toHaveLength(before + 1);
   });
 
   it('computes CPU %, memory, swap and network rates', async () => {
@@ -277,9 +298,17 @@ describe('SystemMetricsService', () => {
       start();
       await vi.advanceTimersByTimeAsync(FIRST_SAMPLE_DELAY_MS + 2 * HISTORY_WINDOW_MS);
       const { history } = await service.snapshot();
-      expect(history).toHaveLength(HISTORY_WINDOW_MS / SAMPLE_INTERVAL_MS);
+      // Both ends of the window count: the ring holds more, the cut is by time.
+      expect(history).toHaveLength(HISTORY_WINDOW_MS / SAMPLE_INTERVAL_MS + 1);
       expect(history[0].at).toBeGreaterThanOrEqual(Date.now() - HISTORY_WINDOW_MS);
     });
+  });
+
+  it('holds 15 minutes of points at the fastest pace', async () => {
+    settings.set(500);
+    start();
+    await vi.advanceTimersByTimeAsync(FIRST_SAMPLE_DELAY_MS + 2 * HISTORY_WINDOW_MS);
+    expect((await service.snapshot()).history).toHaveLength(HISTORY_WINDOW_MS / 500);
   });
 
   it('logs a failed reading and keeps trying', async () => {
@@ -309,7 +338,11 @@ describe('SystemMetricsService', () => {
   it('registers itself as the system topic source', () => {
     const subscriptions = new RealtimeSubscriptions();
     const register = vi.spyOn(subscriptions, 'registerSource');
-    const registered = new SystemMetricsService(reader as unknown as SystemReader, subscriptions);
+    const registered = new SystemMetricsService(
+      reader as unknown as SystemReader,
+      settings.asService,
+      subscriptions,
+    );
     expect(register).toHaveBeenCalledWith(registered);
   });
 });

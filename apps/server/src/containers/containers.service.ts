@@ -6,11 +6,13 @@ import {
   type ContainersUpdate,
   type ContainerStats,
   HISTORY_WINDOW_MS,
+  MIN_CONTAINER_INTERVAL_MS,
   toContainerHistoryPoint,
 } from '@ilex/shared';
 import {
   auditTime,
   defer,
+  distinctUntilChanged,
   filter,
   finalize,
   firstValueFrom,
@@ -22,7 +24,9 @@ import {
   of,
   ReplaySubject,
   share,
+  startWith,
   Subject,
+  switchMap,
   type Subscription,
   tap,
 } from 'rxjs';
@@ -30,15 +34,16 @@ import { fromAbortable } from '../common/from-abortable.js';
 import { RingBuffer } from '../common/ring-buffer.js';
 import { DockerService } from '../docker/docker.service.js';
 import { RealtimeSubscriptions } from '../realtime/realtime-subscriptions.js';
+import { SettingsService } from '../settings/settings.service.js';
 import type { DockerContainer } from '../docker/docker.model.js';
 import type { TopicSource } from '../realtime/realtime.model.js';
 
-export const PUBLISH_INTERVAL_MS = 2_000;
 /** Fallback when an event is missed (or the events stream is down). */
 export const REFRESH_INTERVAL_MS = 10_000;
 /** Events come in bursts (stop → die → stop); one refresh for the burst. */
 export const EVENT_DEBOUNCE_MS = 250;
-const HISTORY_CAPACITY = HISTORY_WINDOW_MS / PUBLISH_INTERVAL_MS;
+/** Sized for the fastest pace; at most one point per stats frame either way. */
+const HISTORY_CAPACITY = HISTORY_WINDOW_MS / MIN_CONTAINER_INTERVAL_MS;
 
 /** State of one collecting period: while `updates$` is subscribed. */
 interface Run {
@@ -60,7 +65,7 @@ interface Run {
 /**
  * The `containers` topic. While someone is subscribed: the container list (refreshed on Docker
  * events, and every 10 s as a fallback), one stats stream per running container, and an update
- * every 2 s. Unsubscribed, every stream is closed. Docker unreachable → `dockerAvailable: false`,
+ * at the live interval (at least 1 s). Unsubscribed, every stream is closed. Docker unreachable → `dockerAvailable: false`,
  * retried at each refresh. Chart history: 15 minutes per container, dropped when it is removed.
  */
 @Injectable()
@@ -72,7 +77,7 @@ export class ContainersService implements TopicSource<'containers'> {
 
   /**
    * While subscribed: refreshes the list at once, every 10 s and after a burst of Docker events,
-   * and publishes every 2 s.
+   * and publishes at the live interval, following its changes.
    */
   readonly updates$: Observable<ContainersUpdate> = defer(() => {
     const run = this.begin();
@@ -85,7 +90,11 @@ export class ContainersService implements TopicSource<'containers'> {
       tap(() => void this.refresh(run)),
       ignoreElements(),
     );
-    const publishes$ = interval(PUBLISH_INTERVAL_MS).pipe(
+    const publishes$ = this.settingsService.changes$.pipe(
+      startWith(undefined),
+      map(() => Math.max(this.settingsService.liveIntervalMs(), MIN_CONTAINER_INTERVAL_MS)),
+      distinctUntilChanged(),
+      switchMap((ms) => interval(ms)),
       map(() => this.update(run)),
       filter((update): update is ContainersUpdate => update !== null),
     );
@@ -94,6 +103,7 @@ export class ContainersService implements TopicSource<'containers'> {
 
   constructor(
     private readonly docker: DockerService,
+    private readonly settingsService: SettingsService,
     subscriptions: RealtimeSubscriptions,
   ) {
     subscriptions.registerSource(this);

@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { type ProcessesUpdate, processKey } from '@ilex/shared';
+import { MIN_CONTAINER_INTERVAL_MS, type ProcessesUpdate, processKey } from '@ilex/shared';
 import {
   defer,
   filter,
@@ -18,7 +18,8 @@ import { SystemReader } from '../host/system-reader.js';
 import { RealtimeSubscriptions } from '../realtime/realtime-subscriptions.js';
 import type { TopicSource } from '../realtime/realtime.model.js';
 import { toProcess } from './process-view.js';
-import { NAMES_MS, PROCESSES_INTERVAL_MS } from './processes.constants.js';
+import { SettingsService } from '../settings/settings.service.js';
+import { NAMES_MS } from './processes.constants.js';
 import type { ContainerName } from './processes.model.js';
 
 /** State of one collecting period: while `updates$` is subscribed. */
@@ -34,7 +35,7 @@ interface Run {
 }
 
 /**
- * The `processes` topic: every process, read from /proc every 2 s —
+ * The `processes` topic: every process, read from /proc at the live interval (at least 1 s) —
  * only while someone has the page open. CPU % is per core between two readings (0 in the
  * first), like htop; the summary's is the whole machine's. Containers are named from Docker's list, looked up
  * again every 10 s (a process in a container without a name yet shows "a container").
@@ -49,11 +50,14 @@ export class ProcessesTopic implements TopicSource<'processes'> {
   private namesAt = -Infinity;
   private refreshingNames: Promise<void> | null = null;
 
-  /** While subscribed: a reading at once, then one 2 s after each reading ends. */
+  /** While subscribed: a reading at once, then one the live interval after each reading ends. */
   readonly updates$: Observable<ProcessesUpdate> = defer(() => {
     const run = this.begin();
     return defer(() => this.read(run)).pipe(
-      repeat({ delay: () => timer(PROCESSES_INTERVAL_MS) }),
+      repeat({
+        delay: () =>
+          timer(Math.max(this.settingsService.liveIntervalMs(), MIN_CONTAINER_INTERVAL_MS)),
+      }),
       filter((update): update is ProcessesUpdate => update !== null),
       finalize(() => this.end(run)),
     );
@@ -62,6 +66,7 @@ export class ProcessesTopic implements TopicSource<'processes'> {
   constructor(
     private readonly systemReader: SystemReader,
     private readonly dockerService: DockerService,
+    private readonly settingsService: SettingsService,
     realtimeSubscriptions: RealtimeSubscriptions,
   ) {
     realtimeSubscriptions.registerSource(this);

@@ -50,6 +50,7 @@ export const AUDIT_ACTIONS = [
   'profile.avatar',
   'ilex.update',
   'ilex.update_result',
+  'settings.live_interval.update',
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

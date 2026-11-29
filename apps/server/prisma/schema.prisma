@@ -316,3 +316,10 @@ model AppIcon {
   type      String
   updatedAt DateTime @db.Timestamptz(3)
 }
+
+/// App-wide settings: one row (id 1), or none for the defaults. A later setting is a new column.
+model AppSettings {
+  id             Int @id @default(1)
+  /// A LIVE_INTERVALS_MS value: how often the system, containers and processes topics send.
+  liveIntervalMs Int @default(2000)
+}

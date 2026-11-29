@@ -3,13 +3,11 @@ import { type ContainerStats, type ContainersUpdate, HISTORY_WINDOW_MS } from '@
 import type { Subscription } from 'rxjs';
 import type { DockerService } from '../docker/docker.service.js';
 import { RealtimeSubscriptions } from '../realtime/realtime-subscriptions.js';
-import {
-  ContainersService,
-  EVENT_DEBOUNCE_MS,
-  PUBLISH_INTERVAL_MS,
-  REFRESH_INTERVAL_MS,
-} from './containers.service.js';
+import { ContainersService, EVENT_DEBOUNCE_MS, REFRESH_INTERVAL_MS } from './containers.service.js';
 import type { DockerContainer, DockerContainerEvent } from '../docker/docker.model.js';
+import { FakeSettings } from '../settings/testing.js';
+
+const PUBLISH_INTERVAL_MS = 2_000;
 
 /** A stream the test feeds; ends when its signal aborts (or `end()`), counting open ones. */
 class FakeStream<T> {
@@ -102,6 +100,7 @@ class FakeDocker {
 describe('ContainersService', () => {
   let docker: FakeDocker;
   let service: ContainersService;
+  let settings: FakeSettings;
   let published: ContainersUpdate[];
   let subscription: Subscription | undefined;
   const start = () =>
@@ -115,8 +114,10 @@ describe('ContainersService', () => {
     vi.useFakeTimers({ now: new Date('2026-10-11T12:00:00Z') });
     FakeStream.open = 0;
     docker = new FakeDocker();
+    settings = new FakeSettings();
     service = new ContainersService(
       docker as unknown as DockerService,
+      settings.asService,
       new RealtimeSubscriptions(),
     );
     published = [];
@@ -163,6 +164,24 @@ describe('ContainersService', () => {
     expect(byId.get('web')!.stats!.cpuPercent).toBe(30);
     expect(byId.get('db')!.stats).toBeNull();
     expect(byId.get('old')!.stats).toBeNull();
+  });
+
+  it('follows a change of the live interval, never faster than once a second', async () => {
+    start();
+    await vi.advanceTimersByTimeAsync(2 * PUBLISH_INTERVAL_MS);
+    expect(published).toHaveLength(2);
+
+    settings.set(500);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(published).toHaveLength(7);
+
+    settings.set(1_000); // the same pace: the timer goes on
+    await vi.advanceTimersByTimeAsync(500);
+    settings.set(10_000);
+    await vi.advanceTimersByTimeAsync(9_999);
+    expect(published).toHaveLength(7);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(published).toHaveLength(8);
   });
 
   it('records one history point per new stats frame, sent with the snapshot', async () => {
@@ -327,7 +346,11 @@ describe('ContainersService', () => {
   it('registers itself as the containers topic source', () => {
     const subscriptions = new RealtimeSubscriptions();
     const register = vi.spyOn(subscriptions, 'registerSource');
-    const registered = new ContainersService(docker as unknown as DockerService, subscriptions);
+    const registered = new ContainersService(
+      docker as unknown as DockerService,
+      settings.asService,
+      subscriptions,
+    );
     expect(register).toHaveBeenCalledWith(registered);
   });
 });

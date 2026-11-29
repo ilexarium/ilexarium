@@ -3,6 +3,7 @@ import {
   type DiskUsage,
   HISTORY_WINDOW_MS,
   type HostInfo,
+  MIN_LIVE_INTERVAL_MS,
   type SystemHistoryPoint,
   type SystemSnapshot,
   type SystemUpdate,
@@ -29,11 +30,8 @@ import { SystemReader } from '../host/system-reader.js';
 import type { TopicSource } from '../realtime/realtime.model.js';
 import type { CpuTimes, MemoryInfo, NetCounters, TemperatureSensor } from '../host/host.model.js';
 import type { CpuTemperature } from '../host/thermal-parsers.js';
-import {
-  DISK_INTERVAL_MS,
-  FIRST_SAMPLE_DELAY_MS,
-  SAMPLE_INTERVAL_MS,
-} from './system-metrics.constants.js';
+import { SettingsService } from '../settings/settings.service.js';
+import { DISK_INTERVAL_MS, FIRST_SAMPLE_DELAY_MS } from './system-metrics.constants.js';
 
 interface Reading {
   at: number;
@@ -90,18 +88,21 @@ function toUpdate(previous: Reading, current: Reading): SystemUpdate {
   };
 }
 
-/** Points from before a pause stay until they are 15 minutes old. */
+/** Points from before a pause stay until they are 15 minutes old; sized for the fastest pace. */
 @Injectable()
 export class SystemMetricsService implements TopicSource<'system'> {
   readonly topic = 'system';
   private readonly logger = new Logger(SystemMetricsService.name);
   private readonly history = new RingBuffer<SystemHistoryPoint>(
-    HISTORY_WINDOW_MS / SAMPLE_INTERVAL_MS,
+    HISTORY_WINDOW_MS / MIN_LIVE_INTERVAL_MS,
   );
   private hostInfo: Promise<HostInfo> | null = null;
   private run: Run | null = null;
 
-  /** A reading at once, the next 1 s later, then one 2 s after each ends: never two at a time. */
+  /**
+   * A reading at once, the next 1 s later, then one the live interval after each ends (read
+   * again each time, so a change applies at once): never two at a time.
+   */
   readonly updates$: Observable<SystemUpdate> = defer(() => {
     const run = this.begin();
     return defer(() => this.read(run)).pipe(
@@ -109,7 +110,10 @@ export class SystemMetricsService implements TopicSource<'system'> {
         this.logger.error('Reading system metrics failed', error.stack);
         return EMPTY;
       }),
-      repeat({ delay: () => timer(run.sampled ? SAMPLE_INTERVAL_MS : FIRST_SAMPLE_DELAY_MS) }),
+      repeat({
+        delay: () =>
+          timer(run.sampled ? this.settingsService.liveIntervalMs() : FIRST_SAMPLE_DELAY_MS),
+      }),
       pairwise(),
       concatMap(([previous, current]) => this.sample(run, previous, current)),
       finalize(() => this.end(run)),
@@ -118,6 +122,7 @@ export class SystemMetricsService implements TopicSource<'system'> {
 
   constructor(
     private readonly reader: SystemReader,
+    private readonly settingsService: SettingsService,
     subscriptions: RealtimeSubscriptions,
   ) {
     subscriptions.registerSource(this);

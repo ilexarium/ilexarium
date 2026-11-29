@@ -34,6 +34,5 @@ export const STATES: Record<string, ProcessState> = {
   I: 'idle',
 };
 
-export const PROCESSES_INTERVAL_MS = 2_000;
 /** Containers' names and the accounts are looked up again this often (they rarely change). */
 export const NAMES_MS = 10_000;

@@ -26,6 +26,7 @@ import { ProfileModule } from './profile/profile.module.js';
 import { RealtimeModule } from './realtime/realtime.module.js';
 import { AppsModule } from './apps/apps.module.js';
 import { CatalogModule } from './catalog/catalog.module.js';
+import { SettingsModule } from './settings/settings.module.js';
 import { SystemMetricsModule } from './system-metrics/system-metrics.module.js';
 import { UsersModule } from './users/users.module.js';
 
@@ -39,6 +40,7 @@ import { UsersModule } from './users/users.module.js';
     HealthModule,
     UsersModule,
     ProfileModule,
+    SettingsModule,
     RealtimeModule,
     SystemMetricsModule,
     ContainersModule,
