@@ -19,7 +19,8 @@
     "app": "App",
     "services": "Services",
     "journal": "Logs",
-    "updates": "Updates"
+    "updates": "Updates",
+    "general": "General"
   },
   "app": {
     "loading": "Loading…",
@@ -51,7 +52,8 @@
     "apps": "Apps",
     "services": "Services",
     "journal": "Logs",
-    "updates": "Updates"
+    "updates": "Updates",
+    "general": "General"
   },
   "userMenu": {
     "open": "Account menu",
@@ -2104,5 +2106,19 @@
     "copy": "Copy the command",
     "copied": "Copied",
     "failed": "Couldn't copy the command"
+  },
+  "settings": {
+    "general": {
+      "loading": "Loading the settings",
+      "loadFailed": "The settings couldn't be loaded.",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Saved. Live data now updates at the new pace.",
+      "liveInterval": {
+        "title": "Live updates",
+        "description": "How often CPU, memory, network, temperature, containers and processes update.",
+        "note": "Faster updates use a little more of the server. Containers and processes update at most once a second."
+      }
+    }
   }
 }

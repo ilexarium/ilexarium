@@ -65,6 +65,14 @@ describe('appStats', () => {
     expect(stats!.cpuHistory).toEqual([6, 6, 6]);
   });
 
+  it('carries a point over to the next one at the slowest pace, 10 s', () => {
+    const stats = appStats([container('web'), container('db')], {
+      web: points([0.3, 1, 10], [10.3, 1, 10], [20.3, 1, 10]),
+      db: points([2.1, 5, 50], [12.1, 5, 50], [22.1, 5, 50]),
+    });
+    expect(stats!.cpuHistory).toEqual([1, 6, 6, 6, 6, 6]);
+  });
+
   it('leaves out a stopped container, and is null with none running or no stats yet', () => {
     const stopped = container('db', { state: 'exited', stats: null });
     expect(appStats([container('web'), stopped], {})!.cpuPercent).toBe(10);

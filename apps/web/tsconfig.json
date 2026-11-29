@@ -41,7 +41,8 @@
       "@ui/marker": ["./src/ui/marker/src/index.ts"],
       "@ui/textarea": ["./src/ui/textarea/src/index.ts"],
       "@ui/dialog": ["./src/ui/dialog/src/index.ts"],
-      "@ui/tabs": ["./src/ui/tabs/src/index.ts"]
+      "@ui/tabs": ["./src/ui/tabs/src/index.ts"],
+      "@ui/radio-group": ["./src/ui/radio-group/src/index.ts"]
     }
   },
   "angularCompilerOptions": {

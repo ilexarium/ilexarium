@@ -105,6 +105,12 @@ export const routes: Routes = [
           import('./features/system/terminal-page/terminal-page').then((m) => m.TerminalPage),
       },
       {
+        path: 'settings/general',
+        title: 'pages.general',
+        loadComponent: () =>
+          import('./features/settings/general-page/general-page').then((m) => m.GeneralPage),
+      },
+      {
         path: 'settings/notifications',
         title: 'pages.notifications',
         loadComponent: () =>

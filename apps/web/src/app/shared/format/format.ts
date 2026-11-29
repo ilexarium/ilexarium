@@ -34,6 +34,11 @@ export function formatRate(bytesPerSecond: number, locale = 'en'): string {
   return `${formatBytes(bytesPerSecond, locale)}/s`;
 }
 
+/** A short span in seconds, up to one decimal: "0.5 s", "2 s" ("0,5 s" in German). */
+export function formatSeconds(seconds: number, locale = 'en'): string {
+  return `${seconds.toLocaleString(locale, { maximumFractionDigits: 1 })} s`;
+}
+
 /** A count, short: "52K", "1.2M" (downloads, likes). */
 export function formatCount(count: number, locale = 'en'): string {
   return new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(

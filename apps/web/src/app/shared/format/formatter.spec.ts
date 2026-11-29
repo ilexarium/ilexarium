@@ -32,6 +32,7 @@ describe('Formatter', () => {
     expect(format.bytes(1_234_000_000)).toMatch(/^\u2066.*GB\u2069$/);
     expect(format.rate(1_200)).toMatch(/^\u2066.*\u2069$/);
     expect(format.percent(42)).toMatch(/^\u2066.*\u2069$/);
+    expect(format.seconds(0.5)).toBe('\u20660.5 s\u2069');
   });
 
   it('keeps machine text left to right inside Arabic sentences ("/mnt/usb", not "mnt/usb/")', async () => {

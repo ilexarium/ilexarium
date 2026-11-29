@@ -9,6 +9,7 @@ import {
   formatDecimal,
   formatPercent,
   formatRate,
+  formatSeconds,
   percentOf,
 } from './format';
 
@@ -25,6 +26,15 @@ describe('formatBytes', () => {
 
   it('never shows a negative size', () => {
     expect(formatBytes(-5)).toBe('0 B');
+  });
+});
+
+describe('formatSeconds', () => {
+  it('shows up to one decimal, in the language’s own number format', () => {
+    expect(formatSeconds(0.5)).toBe('0.5 s');
+    expect(formatSeconds(2)).toBe('2 s');
+    expect(formatSeconds(10)).toBe('10 s');
+    expect(formatSeconds(0.5, 'de-u-nu-latn')).toBe('0,5 s');
   });
 });
 

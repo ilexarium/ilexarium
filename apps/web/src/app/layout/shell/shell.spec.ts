@@ -111,6 +111,7 @@ describe('Shell (app layout)', () => {
     expect(navLink('Containers')!.getAttribute('href')).toBe('/containers');
     expect(navLink('Apps')!.getAttribute('href')).toBe('/apps');
     expect(navLink('Notifications')!.getAttribute('href')).toBe('/settings/notifications');
+    expect(navLink('General')!.getAttribute('href')).toBe('/settings/general');
     expect(nav.textContent).toContain('Settings');
     const order = [...nav.querySelectorAll('a')].map((a) => a.textContent!.trim());
     expect(order).toEqual([
@@ -125,6 +126,7 @@ describe('Shell (app layout)', () => {
       'Logs',
       'Files',
       'Terminal',
+      'General',
       'Notifications',
       'Updates',
       'Machine check',

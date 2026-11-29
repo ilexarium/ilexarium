@@ -4,15 +4,15 @@ import {
   TREND_COLORS,
   TREND_MIN_POINTS,
 } from '../containers/containers-table/containers-table.constants';
-import { STATS_STEP_MS } from './apps.constants';
+import { STATS_CARRY_STEPS, STATS_STEP_MS } from './apps.constants';
 import type { AppStats, AppTrends } from './apps.model';
 
 /**
  * An app's CPU and memory now, summed over its containers, and their recent lines. Each
  * container's history is its own (its own sample times; a stopped one keeps its old points), so
  * the lines are summed by time: one step per sample, a container counting as nothing where it
- * has no point — but carried over one step, so a sample that lands just past a step's edge leaves
- * no dip. Null when none of them runs with stats (all stopped, or the first frame not there yet).
+ * has no point — but carried over the steps up to the slowest live interval, so a sample that
+ * lands in another step than its neighbours' leaves no dip. Null when none of them runs with stats (all stopped, or the first frame not there yet).
  */
 export function appStats(
   containers: readonly Container[],
@@ -32,7 +32,7 @@ export function appStats(
     let cpu = 0;
     let memory = 0;
     for (const points of byStep) {
-      const point = points.get(step) ?? points.get(step - 1);
+      const point = latestPoint(points, step);
       cpu += point?.cpuPercent ?? 0;
       memory += point?.memoryUsedBytes ?? 0;
     }
@@ -45,6 +45,17 @@ export function appStats(
     cpuHistory,
     memoryHistory,
   };
+}
+
+function latestPoint(
+  points: Map<number, ContainerHistoryPoint>,
+  step: number,
+): ContainerHistoryPoint | undefined {
+  for (let back = 0; back <= STATS_CARRY_STEPS; back++) {
+    const point = points.get(step - back);
+    if (point) return point;
+  }
+  return undefined;
 }
 
 /** The lines as the Containers page draws them; none below two points. */

@@ -13,6 +13,7 @@ import {
   lucideSquareTerminal,
   lucideStethoscope,
   lucideCircleArrowUp,
+  lucideSlidersHorizontal,
 } from '@ng-icons/lucide';
 import type { NavGroup } from './layout.model';
 
@@ -46,6 +47,7 @@ export const NAVIGATION: NavGroup[] = [
   {
     label: 'nav.settings',
     items: [
+      { label: 'nav.general', link: '/settings/general', icon: 'lucideSlidersHorizontal' },
       { label: 'nav.notifications', link: '/settings/notifications', icon: 'lucideBellRing' },
       {
         label: 'nav.updates',
@@ -73,4 +75,5 @@ export const NAV_ICONS = {
   lucideServerCog,
   lucideStethoscope,
   lucideCircleArrowUp,
+  lucideSlidersHorizontal,
 };

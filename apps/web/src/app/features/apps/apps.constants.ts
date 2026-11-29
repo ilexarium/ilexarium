@@ -1,4 +1,4 @@
-import type { AppState, AppTaskState } from '@ilex/shared';
+import { type AppState, type AppTaskState, LIVE_INTERVALS_MS } from '@ilex/shared';
 import type { StatusTone } from '../../shared/status-badge/status-badge.model';
 import type { DotTone } from '../../shared/status-dot/status-dot.model';
 
@@ -33,5 +33,7 @@ export const NAME_CHECK_MS = 300;
 /** From this many templates on, a search box. */
 export const TEMPLATE_SEARCH_FROM = 10;
 
-/** The containers' stats come every 2 s (the server's `PUBLISH_INTERVAL_MS`): one step of a line. */
+/** One step of an app's summed lines (the containers' stats come at the live interval). */
 export const STATS_STEP_MS = 2_000;
+/** A container's point counts for the steps after it up to the slowest live interval. */
+export const STATS_CARRY_STEPS = Math.ceil(Math.max(...LIVE_INTERVALS_MS) / STATS_STEP_MS);

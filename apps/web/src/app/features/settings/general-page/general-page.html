@@ -1,0 +1,58 @@
+<div class="grid max-w-2xl gap-6">
+  @if (generalPageStore.settings()) {
+    <section hlmCard aria-labelledby="live-interval-title">
+      <div hlmCardHeader>
+        <h2 hlmCardTitle id="live-interval-title">
+          {{ 'settings.general.liveInterval.title' | translate }}
+        </h2>
+        <p hlmCardDescription id="live-interval-description">
+          {{ 'settings.general.liveInterval.description' | translate }}
+        </p>
+      </div>
+      <div hlmCardContent>
+        <form [formRoot]="form" class="grid gap-5">
+          <ilex-form-errors [form]="form" />
+
+          <hlm-radio-group
+            class="grid grid-cols-2 gap-2 sm:grid-cols-5"
+            aria-labelledby="live-interval-title"
+            aria-describedby="live-interval-description live-interval-note"
+            [formField]="form.liveIntervalMs"
+          >
+            @for (ms of intervals; track ms) {
+              <label
+                class="flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors hover:bg-accent/50 has-[[data-checked=true]]:border-primary has-[[data-checked=true]]:bg-accent"
+              >
+                <hlm-radio [value]="ms">
+                  <hlm-radio-indicator indicator />
+                </hlm-radio>
+                <span>{{ formatter.seconds(ms / 1000) }}</span>
+              </label>
+            }
+          </hlm-radio-group>
+
+          <p id="live-interval-note" class="text-sm text-muted-foreground">
+            {{ 'settings.general.liveInterval.note' | translate }}
+          </p>
+
+          <div>
+            <button hlmBtn type="submit" [disabled]="form().submitting() || unchanged()">
+              {{
+                (form().submitting() ? 'settings.general.saving' : 'settings.general.save')
+                  | translate
+              }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+  } @else if (generalPageStore.failed()) {
+    <p role="alert" class="text-sm text-destructive">
+      {{ 'settings.general.loadFailed' | translate }}
+    </p>
+  } @else {
+    <div role="status" [attr.aria-label]="'settings.general.loading' | translate">
+      <hlm-skeleton class="h-56 rounded-xl" />
+    </div>
+  }
+</div>

@@ -14,6 +14,7 @@ import {
   formatLogTime,
   formatPercent,
   formatRate,
+  formatSeconds,
 } from './format';
 
 /**
@@ -32,6 +33,10 @@ export class Formatter {
 
   rate(bytesPerSecond: number): string {
     return this.ltr(formatRate(bytesPerSecond, this.locale()));
+  }
+
+  seconds(seconds: number): string {
+    return this.ltr(formatSeconds(seconds, this.locale()));
   }
 
   count(count: number): string {

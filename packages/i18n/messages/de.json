@@ -19,7 +19,8 @@
     "app": "App",
     "services": "Dienste",
     "journal": "Protokolle",
-    "updates": "Updates"
+    "updates": "Updates",
+    "general": "Allgemein"
   },
   "app": {
     "loading": "Wird geladen …",
@@ -51,7 +52,8 @@
     "apps": "Apps",
     "services": "Dienste",
     "journal": "Protokolle",
-    "updates": "Updates"
+    "updates": "Updates",
+    "general": "Allgemein"
   },
   "userMenu": {
     "open": "Kontomenü",
@@ -2104,5 +2106,19 @@
     "copy": "Befehl kopieren",
     "copied": "Kopiert",
     "failed": "Der Befehl konnte nicht kopiert werden"
+  },
+  "settings": {
+    "general": {
+      "loading": "Einstellungen werden geladen",
+      "loadFailed": "Die Einstellungen konnten nicht geladen werden.",
+      "save": "Speichern",
+      "saving": "Wird gespeichert…",
+      "saved": "Gespeichert. Live-Daten werden jetzt im neuen Takt aktualisiert.",
+      "liveInterval": {
+        "title": "Live-Aktualisierung",
+        "description": "Wie oft CPU, Arbeitsspeicher, Netzwerk, Temperatur, Container und Prozesse aktualisiert werden.",
+        "note": "Schnellere Aktualisierung belastet den Server etwas mehr. Container und Prozesse werden höchstens einmal pro Sekunde aktualisiert."
+      }
+    }
   }
 }
