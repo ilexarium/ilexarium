@@ -65,8 +65,8 @@ export function applyContainersUpdate(
 
 /**
  * Global and followed for the whole session, not per page: a page opened (or opened again) shows
- * the current values and full lines at once. The topics stop with the socket while the tab is
- * hidden, as all of them do.
+ * the current values and full lines at once. A tab hidden for a while unsubscribes from every
+ * topic, these included (`RealtimeService`).
  */
 export const MonitoringStore = signalStore(
   { providedIn: 'root' },

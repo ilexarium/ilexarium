@@ -17,7 +17,12 @@ import { filter, type Subscription } from 'rxjs';
 import { WS_CLOSE_CODES } from '@ilex/shared';
 import { WebSocket } from 'ws';
 import { MessageRateLimiter } from './message-rate-limiter.js';
-import { INTERNAL_ERROR, POLICY_VIOLATION, REALTIME_OPTIONS } from './realtime.constants.js';
+import {
+  HEARTBEAT_MISSES,
+  INTERNAL_ERROR,
+  POLICY_VIOLATION,
+  REALTIME_OPTIONS,
+} from './realtime.constants.js';
 import { isSameOrigin } from './same-origin.js';
 import type { Connection, RealtimeOptions } from './realtime.model.js';
 
@@ -34,8 +39,9 @@ import type { Connection, RealtimeOptions } from './realtime.model.js';
  *   open tab is no activity, so a session left open still idles out. (Every message is also checked
  *   by the global authentication guard.)
  * - **Heartbeat** — every admitted socket is pinged every `heartbeatMs` (browsers answer by
- *   themselves); one still silent at the next ping is terminated, which ends its subscriptions
- *   through the gateway's disconnect like any close.
+ *   themselves); one that answered none of the last `HEARTBEAT_MISSES` pings is terminated, which
+ *   ends its subscriptions through the gateway's disconnect like any close. More than one: a ping
+ *   waits behind the updates already queued, which on a slow link can take a while.
  *
  * Nest starts delivering messages before the async connection hook finishes, so message handling
  * waits for {@link admitted} — otherwise a cross-site page could subscribe in that gap.
@@ -48,8 +54,8 @@ export class RealtimeConnections implements OnModuleInit, OnModuleDestroy {
   private signOuts?: Subscription;
   private recheckTimer?: NodeJS.Timeout;
   private heartbeatTimer?: NodeJS.Timeout;
-  /** Pinged and not answered yet. */
-  private readonly unanswered = new Set<WebSocket>();
+  /** Pings in a row each socket hasn't answered. */
+  private readonly unanswered = new Map<WebSocket, number>();
   /** A re-check still going: the next tick is skipped (a slow session store mustn't pile them up). */
   private rechecking = false;
 
@@ -146,11 +152,12 @@ export class RealtimeConnections implements OnModuleInit, OnModuleDestroy {
 
   private heartbeat(): void {
     for (const client of this.connections.keys()) {
-      if (this.unanswered.has(client)) {
+      const missed = this.unanswered.get(client) ?? 0;
+      if (missed >= HEARTBEAT_MISSES) {
         client.terminate();
         this.release(client);
       } else if (client.readyState === WebSocket.OPEN) {
-        this.unanswered.add(client);
+        this.unanswered.set(client, missed + 1);
         client.ping();
       }
     }

@@ -13,6 +13,9 @@ export const DEFAULT_REALTIME_OPTIONS: RealtimeOptions = {
   heartbeatMs: 30_000,
 };
 
+/** Unanswered pings in a row before a socket counts as gone. */
+export const HEARTBEAT_MISSES = 2;
+
 /** RFC 6455 §7.4.1. */
 export const POLICY_VIOLATION = 1008;
 export const INTERNAL_ERROR = 1011;

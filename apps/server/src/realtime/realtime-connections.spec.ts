@@ -28,7 +28,10 @@ function socket() {
     },
     ping() {
       client.pings++;
-      if (client.answers) listeners.get('pong')?.();
+      if (client.answers) client.pong();
+    },
+    pong() {
+      listeners.get('pong')?.();
     },
     terminate() {
       client.readyState = 3;
@@ -170,22 +173,29 @@ describe('RealtimeConnections', () => {
     finish();
   });
 
-  it('pings every socket; one silent until the next ping is dropped, the others kept', async () => {
+  it('pings every socket; one that missed two pings in a row is dropped, the others kept', async () => {
     vi.useFakeTimers();
     const { connections, open } = setUp();
     const answering = await open('s1');
     const gone = await open('s2');
+    const slow = await open('s3');
     gone.client.answers = false;
+    slow.client.answers = false;
+    const tick = () => vi.advanceTimersByTimeAsync(DEFAULT_REALTIME_OPTIONS.heartbeatMs);
 
-    await vi.advanceTimersByTimeAsync(DEFAULT_REALTIME_OPTIONS.heartbeatMs);
-    expect([answering.client.pings, gone.client.pings]).toEqual([1, 1]);
+    await tick();
+    await tick();
+    expect([answering.client.pings, gone.client.pings]).toEqual([2, 2]);
     expect(gone.client.terminated).toBe(false);
+    // A late answer (the ping waited behind queued updates) counts: the misses start over.
+    slow.client.pong();
 
-    await vi.advanceTimersByTimeAsync(DEFAULT_REALTIME_OPTIONS.heartbeatMs);
+    await tick();
     expect(gone.client.terminated).toBe(true);
     expect(await connections.admitted(gone.client as unknown as WebSocket)).toBeNull();
     expect(answering.client.terminated).toBe(false);
-    expect(answering.client.pings).toBe(2);
+    expect(answering.client.pings).toBe(3);
+    expect(slow.client.terminated).toBe(false);
   });
 
   it('pings no socket that was refused or released', async () => {
