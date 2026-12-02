@@ -348,21 +348,48 @@ export const FilesPageStore = signalStore(
         }),
       ),
 
-      /**
-       * The image or media didn't load: the server refused it (not one it knows, too large,
-       * gone), or the browser can't play it.
-       */
-      previewFailed(): void {
-        const preview = store.preview();
-        if (!preview) return;
-        const media = preview.content.kind === 'video' || preview.content.kind === 'audio';
-        store._previewShows(preview.entry, {
-          kind: 'unavailable',
-          reason: [media ? 'files.preview.cannotPlay' : 'files.preview.notPreviewable'],
-        });
+      /** The image didn't load: the server refused it (not a real image, too large, gone). */
+      previewImageFailed(): void {
+        const entry = store.preview()?.entry;
+        if (entry)
+          store._previewShows(entry, {
+            kind: 'unavailable',
+            reason: ['files.preview.notPreviewable'],
+          });
       },
 
-      previewLoaded(): void {
+      /**
+       * Audio or video didn't play: one byte asked again tells a refusal (not media, Linux said
+       * no, sudo locked, the session gone) from a format this browser can't decode.
+       */
+      previewMediaFailed: rxMethod<void>(
+        exhaustMap(() => {
+          const preview = store.preview();
+          if (!preview) return EMPTY;
+          const { entry } = preview;
+          const root = store.asRoot();
+          return filesApi.mediaCheck(joinPath(store._folder(), entry.name), root).pipe(
+            tap(() =>
+              store._previewShows(entry, {
+                kind: 'unavailable',
+                reason: ['files.preview.cannotPlay'],
+              }),
+            ),
+            catchError((error: unknown) => {
+              store._sessionEnded(error);
+              if (root && store._sudoEnded(error)) {
+                patchState(store, { preview: null });
+                return EMPTY;
+              }
+              store._previewShows(entry, { kind: 'unavailable', reason: previewRefusal(error) });
+              return EMPTY;
+            }),
+          );
+        }),
+      ),
+
+      /** Bytes of the preview arrived: as root, sudo was used. */
+      previewUsed(): void {
         store._usedRoot(store.asRoot());
       },
 

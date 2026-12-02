@@ -103,6 +103,7 @@ function fakeApi(session: LinuxSession | null) {
       `/api/files/preview?path=${encodeURIComponent(path)}${root ? '&root=true' : ''}`,
     mediaUrl: (path: string, root?: boolean) =>
       `/api/files/media?path=${encodeURIComponent(path)}${root ? '&root=true' : ''}`,
+    mediaCheck: vi.fn((_path: string, _root?: boolean) => of(new ArrayBuffer(1))),
     text: vi.fn((_path: string, _root?: boolean) =>
       of<FileText>({ text: 'PORT=8080\n', truncated: false, size: 10 }),
     ),
@@ -324,8 +325,8 @@ describe('FilesPage', () => {
       expect(videoFrames.poster.mock.calls[0][1].aborted).toBe(true);
     });
 
-    it('a video the browser can’t play: said so, Download offered', async () => {
-      const { fixture } = await render();
+    it('a video the browser can’t play: asked again, said so, Download offered', async () => {
+      const { api, fixture } = await render();
       const store = fixture.debugElement.injector.get(FilesPageStore);
       store.openPreview(entry({ name: 'old.mkv' }));
       await vi.waitFor(() => expect(preview()?.querySelector('video')).toBeTruthy());
@@ -333,6 +334,7 @@ describe('FilesPage', () => {
       await vi.waitFor(() =>
         expect(preview()!.textContent).toContain('This file can’t be played in this browser.'),
       );
+      expect(api.mediaCheck).toHaveBeenCalledWith('/home/anna/old.mkv', false);
       expect(preview()!.querySelector('video')).toBeNull();
       expect(preview()!.querySelector('a[download]')).not.toBeNull();
     });
@@ -350,10 +352,36 @@ describe('FilesPage', () => {
       );
       expect(preview()!.querySelector('video')).toBeNull();
       expect(videoFrames.poster).not.toHaveBeenCalled();
+      // Bytes arriving count as use of sudo, at most once a minute.
+      const sudoUsed = vi.spyOn(TestBed.inject(LinuxSessionStore), 'sudoUsed');
+      const audio = preview()!.querySelector('audio')!;
+      for (const event of ['loadedmetadata', 'progress', 'progress']) {
+        audio.dispatchEvent(new Event(event));
+      }
+      expect(sudoUsed).toHaveBeenCalledTimes(1);
+    });
+
+    it('media the server refused: why, not "can’t be played"; sudo locked closes it', async () => {
+      const { api, fixture, button } = await render(UNLOCKED);
+      const store = fixture.debugElement.injector.get(FilesPageStore);
+      api.mediaCheck.mockReturnValueOnce(throwError(() => httpError(409, 'not_previewable')));
+      store.openPreview(entry({ name: 'fake.mp3' }));
+      await vi.waitFor(() => expect(preview()?.querySelector('audio')).toBeTruthy());
       preview()!.querySelector('audio')!.dispatchEvent(new Event('error'));
       await vi.waitFor(() =>
-        expect(preview()!.textContent).toContain('This file can’t be played in this browser.'),
+        expect(preview()!.textContent).toContain('This file can’t be previewed.'),
       );
+      store.closePreview();
+      await fixture.whenStable();
+
+      button('As anna')!.click();
+      await vi.waitFor(() => expect(button('As root')).toBeDefined());
+      await fixture.whenStable();
+      api.mediaCheck.mockReturnValueOnce(throwError(() => httpError(403, 'sudo_required')));
+      store.openPreview(entry({ name: 'song.flac' }));
+      await vi.waitFor(() => expect(preview()?.querySelector('audio')).toBeTruthy());
+      preview()!.querySelector('audio')!.dispatchEvent(new Event('error'));
+      await vi.waitFor(() => expect(store.preview()).toBeNull());
     });
 
     it('an image larger than the server shows: said so, not asked for', async () => {

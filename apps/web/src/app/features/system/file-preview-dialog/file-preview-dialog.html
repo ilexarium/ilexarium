@@ -23,8 +23,8 @@
               class="m-auto max-h-full max-w-full object-contain"
               [src]="content.url"
               [alt]="preview.entry.name"
-              (load)="loaded.emit()"
-              (error)="failed.emit()"
+              (load)="used.emit()"
+              (error)="imageFailed.emit()"
             />
           }
           @case ('video') {
@@ -36,15 +36,17 @@
               [src]="content.url"
               [attr.poster]="poster()"
               [attr.aria-label]="preview.entry.name"
-              (loadedmetadata)="loaded.emit()"
-              (error)="failed.emit()"
+              (loadedmetadata)="mediaUsed()"
+              (progress)="mediaUsed()"
+              (error)="mediaFailed.emit()"
             ></video>
           }
           @case ('audio') {
             <div class="m-auto grid w-full max-w-xl justify-items-center gap-6">
               <ng-icon
                 name="lucideMusic"
-                class="size-12 text-muted-foreground"
+                size="3rem"
+                class="text-muted-foreground"
                 aria-hidden="true"
               />
               <audio
@@ -53,8 +55,9 @@
                 preload="metadata"
                 [src]="content.url"
                 [attr.aria-label]="preview.entry.name"
-                (loadedmetadata)="loaded.emit()"
-                (error)="failed.emit()"
+                (loadedmetadata)="mediaUsed()"
+                (progress)="mediaUsed()"
+                (error)="mediaFailed.emit()"
               ></audio>
             </div>
           }
@@ -75,7 +78,12 @@
           }
           @case ('unavailable') {
             <div class="m-auto grid justify-items-center gap-2 text-center">
-              <ng-icon name="lucideFileX" class="size-8 text-muted-foreground" aria-hidden="true" />
+              <ng-icon
+                name="lucideFileX"
+                size="2rem"
+                class="text-muted-foreground"
+                aria-hidden="true"
+              />
               <p>
                 {{ content.reason[0] | translate: content.reason[1] ?? { size: imageLimit } }}
               </p>

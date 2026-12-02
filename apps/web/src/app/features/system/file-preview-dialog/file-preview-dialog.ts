@@ -16,6 +16,7 @@ import { HlmButton } from '@ui/button';
 import { HlmDialogImports } from '@ui/dialog';
 import { Formatter } from '../../../shared/format/formatter';
 import type { FilePreview } from '../files.model';
+import { MEDIA_USE_EVERY_MS } from './file-preview-dialog.constants';
 import { VideoFrames } from './video-frames';
 
 /**
@@ -33,9 +34,11 @@ export class FilePreviewDialog {
   readonly preview = input<FilePreview | null>(null);
   /** Closed in any way (Close, Escape, the X): the parent clears `preview`. */
   readonly closed = output<void>();
-  /** The image or media loaded, or failed to (refused, or a format the browser can't play). */
-  readonly loaded = output<void>();
-  readonly failed = output<void>();
+  /** Bytes of the preview arrived (for media: while they keep arriving, at most once a minute). */
+  readonly used = output<void>();
+  readonly imageFailed = output<void>();
+  /** Audio or video didn't play: refused by the server, or a format the browser can't decode. */
+  readonly mediaFailed = output<void>();
 
   /**
    * Follows whether there's a preview (not each new one: content arriving while it closes mustn't
@@ -55,6 +58,14 @@ export class FilePreviewDialog {
   });
   protected readonly textLimit = this.formatter.bytes(FILES_LIMITS.previewTextMaxBytes);
   protected readonly imageLimit = this.formatter.bytes(FILES_LIMITS.previewImageMaxBytes);
+
+  private lastMediaUse = 0;
+  protected mediaUsed(): void {
+    const now = Date.now();
+    if (now - this.lastMediaUse < MEDIA_USE_EVERY_MS) return;
+    this.lastMediaUse = now;
+    this.used.emit();
+  }
 
   private readonly videoFrames = inject(VideoFrames);
   protected readonly poster = signal<string | null>(null);

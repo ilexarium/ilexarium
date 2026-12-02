@@ -1,4 +1,4 @@
-import { HttpClient, HttpEventType, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpEventType, HttpParams } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import type {
   FileList,
@@ -9,8 +9,24 @@ import type {
   LinuxSignInRequest,
   LinuxSudoRequest,
 } from '@ilex/shared';
-import { filter, map, type Observable } from 'rxjs';
+import { catchError, filter, map, type Observable, throwError } from 'rxjs';
 import { STRICT_QUERY_CODEC } from '../http/strict-query.constants';
+
+/** An error answer read as text, its JSON body parsed — so its code reads like any other's. */
+function withJsonError(error: unknown): unknown {
+  if (!(error instanceof HttpErrorResponse) || typeof error.error !== 'string') return error;
+  try {
+    return new HttpErrorResponse({
+      error: JSON.parse(error.error),
+      headers: error.headers,
+      status: error.status,
+      statusText: error.statusText,
+      url: error.url ?? undefined,
+    });
+  } catch {
+    return error;
+  }
+}
 
 /** Files as administrator: `root=true` only when asked (absent, the account's own). */
 function withRoot(params: HttpParams, root: boolean): HttpParams {
@@ -81,6 +97,20 @@ export class FilesApi {
   mediaUrl(path: string, root = false): string {
     const params = new HttpParams({ encoder: STRICT_QUERY_CODEC }).set('path', path);
     return `/api/files/media?${withRoot(params, root).toString()}`;
+  }
+
+  /**
+   * One byte of a file the media element couldn't play: whether the server refused it (and why)
+   * or the browser just can't decode it.
+   */
+  mediaCheck(path: string, root = false): Observable<string> {
+    return this.http
+      .get('/api/files/media', {
+        params: withRoot(new HttpParams().set('path', path), root),
+        headers: { Range: 'bytes=0-0' },
+        responseType: 'text',
+      })
+      .pipe(catchError((error: unknown) => throwError(() => withJsonError(error))));
   }
 
   /** The start of a text file, for the preview. */
