@@ -101,15 +101,28 @@ const fails = (cmd, args) => {
 
 let cookie = '';
 async function api(method, path, body) {
-  const res = await fetch(`${BASE}/api${path}`, {
-    method,
-    headers: {
-      Origin: ORIGIN,
-      ...(cookie && { Cookie: cookie }),
-      ...(body !== undefined && { 'Content-Type': 'application/json' }),
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  const send = () =>
+    fetch(`${BASE}/api${path}`, {
+      method,
+      headers: {
+        Origin: ORIGIN,
+        ...(cookie && { Cookie: cookie }),
+        ...(body !== undefined && { 'Content-Type': 'application/json' }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  let res;
+  try {
+    res = await send();
+  } catch (error) {
+    // A kept-alive connection the server closed as idle (Node's 5 s) just as the request went out:
+    // it never read the request, so sending it again on a new connection is safe. A server that is
+    // really gone fails the second time too.
+    if (error?.cause?.code !== 'UND_ERR_SOCKET' || !(error.cause.socket?.bytesRead > 0)) {
+      throw error;
+    }
+    res = await send();
+  }
   const setCookie = res.headers.getSetCookie().find((c) => c.startsWith('__Host-sid='));
   if (setCookie) cookie = setCookie.split(';')[0];
   const text = await res.text();
