@@ -168,6 +168,8 @@
   }
   body {
     @apply bg-background text-foreground;
+    /* Native checkboxes and radios in the accent, not the browser's blue. */
+    accent-color: var(--primary);
   }
   .theme-frame {
     @apply text-foreground;
