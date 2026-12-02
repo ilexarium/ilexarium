@@ -14,14 +14,14 @@ export const FONT_WAIT_MS = 2000;
 export const LIGHT: ITheme = {
   background: '#ffffff',
   foreground: '#181818',
-  cursor: '#3a6a45',
-  selectionBackground: '#cce6d0',
+  cursor: '#845a0f',
+  selectionBackground: '#eddcb9',
 };
 export const DARK: ITheme = {
-  background: '#0e0e0e',
-  foreground: '#ebebeb',
-  cursor: '#9ccca4',
-  selectionBackground: '#28372b',
+  background: '#1e1e1e',
+  foreground: '#ded8d3',
+  cursor: '#d9b56f',
+  selectionBackground: '#3a3428',
 };
 
 /** What the phone key bar's keys send. */

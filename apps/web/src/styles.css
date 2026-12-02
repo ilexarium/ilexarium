@@ -17,9 +17,9 @@
     'Segoe UI Emoji', 'Noto Color Emoji';
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --chart-1: oklch(0.56 0.09 150);
-  --chart-2: oklch(0.56 0.08 235);
-  --chart-3: oklch(0.7 0.12 75);
+  --chart-1: oklch(0.6 0.11 80);
+  --chart-2: oklch(0.56 0.08 195);
+  --chart-3: oklch(0.56 0.09 150);
   --chart-4: oklch(0.6 0.11 30);
   --chart-5: oklch(0.56 0.08 320);
   --radius: 0.625rem;
@@ -29,91 +29,91 @@
   --card-foreground: oklch(0.21 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.21 0 0);
-  --primary: oklch(0.48 0.08 150);
+  --primary: oklch(0.5 0.1 75);
   --primary-foreground: oklch(0.985 0 0);
-  /* Buttons: deep sage on light, light sage on dark. */
-  --button: oklch(0.36 0.06 150);
+  /* Buttons: deep honey on light, honey on dark. */
+  --button: oklch(0.38 0.07 72);
   --button-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.955 0 0);
   --secondary-foreground: oklch(0.21 0 0);
   --muted: oklch(0.955 0 0);
   --muted-foreground: oklch(0.5 0 0);
-  --accent: oklch(0.95 0.025 150);
-  --accent-foreground: oklch(0.38 0.07 150);
+  --accent: oklch(0.95 0.03 85);
+  --accent-foreground: oklch(0.42 0.085 72);
   --destructive: oklch(0.52 0.2 27);
   --destructive-muted: oklch(0.955 0.035 27);
-  /* Healthy is emerald, brighter and bluer than the sage, so it never reads as a link. */
+  /* Healthy is emerald, never the honey of links; warnings are orange, apart from the honey too. */
   --success: oklch(0.45 0.11 165);
   --success-muted: oklch(0.955 0.04 165);
-  --warning: oklch(0.47 0.11 70);
-  --warning-muted: oklch(0.96 0.06 85);
-  --info: oklch(0.47 0.08 230);
-  --info-muted: oklch(0.955 0.03 230);
+  --warning: oklch(0.5 0.13 50);
+  --warning-muted: oklch(0.955 0.04 55);
+  --info: oklch(0.47 0.08 195);
+  --info-muted: oklch(0.955 0.03 195);
   /* Status lights (the dashboard's rack): brighter than the status text colours, always with words. */
   --light-ok: oklch(0.64 0.14 165);
-  --light-warn: oklch(0.66 0.15 65);
+  --light-warn: oklch(0.66 0.15 52);
   --light-fail: oklch(0.6 0.21 27);
   --border: oklch(0.905 0 0);
   --input: oklch(0.905 0 0);
-  --ring: oklch(0.58 0.07 150);
+  --ring: oklch(0.58 0.1 76);
 }
 
 :root.dark,
 .theme-frame {
   color-scheme: dark;
 
-  /* Surfaces (page, cards, fills, borders, frame): pure grey — any tint read as a colour cast. */
-  --chart-1: oklch(0.8 0.075 150);
-  --chart-2: oklch(0.75 0.07 235);
-  --chart-3: oklch(0.8 0.11 80);
+  /* Surfaces (page, cards, fills, borders, frame): pure grey — any tint read as a colour cast. Text a warm off-white. */
+  --chart-1: oklch(0.79 0.098 83);
+  --chart-2: oklch(0.78 0.07 195);
+  --chart-3: oklch(0.78 0.08 150);
   --chart-4: oklch(0.72 0.1 30);
   --chart-5: oklch(0.72 0.07 320);
-  --background: oklch(0.16 0 0);
-  --foreground: oklch(0.94 0 0);
-  --card: oklch(0.195 0 0);
-  --card-foreground: oklch(0.94 0 0);
-  --popover: oklch(0.195 0 0);
-  --popover-foreground: oklch(0.94 0 0);
-  --primary: oklch(0.8 0.075 150);
-  --primary-foreground: oklch(0.2 0.03 150);
-  --button: oklch(0.8 0.075 150);
-  --button-foreground: oklch(0.2 0.03 150);
-  --secondary: oklch(0.25 0 0);
-  --secondary-foreground: oklch(0.94 0 0);
-  --muted: oklch(0.25 0 0);
-  --muted-foreground: oklch(0.71 0 0);
-  --accent: oklch(0.285 0.02 150);
-  --accent-foreground: oklch(0.87 0.05 150);
-  --destructive: oklch(0.66 0.19 25);
-  --destructive-muted: oklch(0.26 0.06 25);
+  --background: oklch(0.235 0 0);
+  --foreground: oklch(0.885 0.009 56);
+  --card: oklch(0.269 0 0);
+  --card-foreground: oklch(0.885 0.009 56);
+  --popover: oklch(0.269 0 0);
+  --popover-foreground: oklch(0.885 0.009 56);
+  --primary: oklch(0.79 0.098 83);
+  --primary-foreground: oklch(0.2 0.03 83);
+  --button: oklch(0.79 0.098 83);
+  --button-foreground: oklch(0.2 0.03 83);
+  --secondary: oklch(0.31 0 0);
+  --secondary-foreground: oklch(0.885 0.009 56);
+  --muted: oklch(0.31 0 0);
+  --muted-foreground: oklch(0.725 0.008 60);
+  --accent: oklch(0.328 0.022 84.5);
+  --accent-foreground: oklch(0.85 0.075 78);
+  --destructive: oklch(0.72 0.16 25);
+  --destructive-muted: oklch(0.33 0.06 25);
   --success: oklch(0.84 0.13 165);
-  --success-muted: oklch(0.3 0.055 165);
-  --warning: oklch(0.87 0.12 85);
-  --warning-muted: oklch(0.32 0.06 70);
-  --info: oklch(0.82 0.07 230);
-  --info-muted: oklch(0.3 0.045 230);
+  --success-muted: oklch(0.36 0.055 165);
+  --warning: oklch(0.82 0.1 52);
+  --warning-muted: oklch(0.37 0.05 55);
+  --info: oklch(0.82 0.07 195);
+  --info-muted: oklch(0.36 0.04 195);
   --light-ok: oklch(0.76 0.15 165);
-  --light-warn: oklch(0.82 0.14 80);
-  --light-fail: oklch(0.7 0.18 25);
-  --border: oklch(0.28 0 0);
-  --input: oklch(0.325 0 0);
-  --ring: oklch(0.58 0.06 150);
-  --sidebar: oklch(0.178 0 0);
-  --sidebar-foreground: oklch(0.94 0 0);
-  --sidebar-primary: oklch(0.8 0.075 150);
-  --sidebar-primary-foreground: oklch(0.2 0.03 150);
-  --sidebar-accent: oklch(0.285 0.02 150);
-  --sidebar-accent-foreground: oklch(0.87 0.05 150);
-  --sidebar-border: oklch(0.28 0 0);
-  --sidebar-ring: oklch(0.58 0.06 150);
+  --light-warn: oklch(0.78 0.13 55);
+  --light-fail: oklch(0.72 0.17 25);
+  --border: oklch(0.33 0 0);
+  --input: oklch(0.387 0 0);
+  --ring: oklch(0.7 0.09 83);
+  --sidebar: oklch(0.209 0 0);
+  --sidebar-foreground: oklch(0.885 0.009 56);
+  --sidebar-primary: oklch(0.79 0.098 83);
+  --sidebar-primary-foreground: oklch(0.2 0.03 83);
+  --sidebar-accent: oklch(0.328 0.022 84.5);
+  --sidebar-accent-foreground: oklch(0.85 0.075 78);
+  --sidebar-border: oklch(0.33 0 0);
+  --sidebar-ring: oklch(0.7 0.09 83);
 }
 
 /* Light mode: the frame a step lighter, so it isn't harsh next to the light page. */
 :root:not(.dark) .theme-frame {
-  --sidebar: oklch(0.263 0 0);
-  --sidebar-border: oklch(0.33 0 0);
-  --sidebar-accent: oklch(0.345 0.02 150);
-  --border: oklch(0.33 0 0);
+  --sidebar: oklch(0.29 0 0);
+  --sidebar-border: oklch(0.36 0 0);
+  --sidebar-accent: oklch(0.37 0.025 83);
+  --border: oklch(0.36 0 0);
 }
 
 /* Our own colours as Tailwind classes (bg-button, text-success, bg-warning-muted); spartan maps the rest. */
