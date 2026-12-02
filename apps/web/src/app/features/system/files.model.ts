@@ -22,10 +22,13 @@ export interface FolderZip {
   url: string;
 }
 
-/** What the preview shows: loading, an image, text, or why it can't (`Translator` arguments). */
+/**
+ * What the preview shows: loading, an image, video, audio, text, or why it can't (`Translator`
+ * arguments).
+ */
 export type FilePreviewContent =
   | { kind: 'loading' }
-  | { kind: 'image'; url: string }
+  | { kind: 'image' | 'video' | 'audio'; url: string }
   | { kind: 'text'; text: string; truncated: boolean }
   | { kind: 'unavailable'; reason: [string, Record<string, unknown>?] };
 

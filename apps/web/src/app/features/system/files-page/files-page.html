@@ -169,8 +169,8 @@
 <ilex-file-preview-dialog
   [preview]="filesPageStore.preview()"
   (closed)="filesPageStore.closePreview()"
-  (imageLoaded)="filesPageStore.previewImageLoaded()"
-  (imageFailed)="filesPageStore.previewImageFailed()"
+  (loaded)="filesPageStore.previewLoaded()"
+  (failed)="filesPageStore.previewFailed()"
 />
 <ilex-folder-zip-dialog [zipping]="filesPageStore.zipping()" (closed)="filesPageStore.closeZip()" />
 <ilex-file-delete-dialog

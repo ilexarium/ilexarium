@@ -23,9 +23,40 @@
               class="m-auto max-h-full max-w-full object-contain"
               [src]="content.url"
               [alt]="preview.entry.name"
-              (load)="imageLoaded.emit()"
-              (error)="imageFailed.emit()"
+              (load)="loaded.emit()"
+              (error)="failed.emit()"
             />
+          }
+          @case ('video') {
+            <video
+              class="m-auto max-h-full max-w-full"
+              controls
+              playsinline
+              preload="metadata"
+              [src]="content.url"
+              [attr.poster]="poster()"
+              [attr.aria-label]="preview.entry.name"
+              (loadedmetadata)="loaded.emit()"
+              (error)="failed.emit()"
+            ></video>
+          }
+          @case ('audio') {
+            <div class="m-auto grid w-full max-w-xl justify-items-center gap-6">
+              <ng-icon
+                name="lucideMusic"
+                class="size-12 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <audio
+                class="w-full"
+                controls
+                preload="metadata"
+                [src]="content.url"
+                [attr.aria-label]="preview.entry.name"
+                (loadedmetadata)="loaded.emit()"
+                (error)="failed.emit()"
+              ></audio>
+            </div>
           }
           @case ('text') {
             @if (content.truncated) {

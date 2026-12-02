@@ -77,6 +77,12 @@ export class FilesApi {
     return `/api/files/preview?${withRoot(params, root).toString()}`;
   }
 
+  /** Where `<video>` and `<audio>` play a file from, a range at a time (only known types answer). */
+  mediaUrl(path: string, root = false): string {
+    const params = new HttpParams({ encoder: STRICT_QUERY_CODEC }).set('path', path);
+    return `/api/files/media?${withRoot(params, root).toString()}`;
+  }
+
   /** The start of a text file, for the preview. */
   text(path: string, root = false): Observable<FileText> {
     return this.http.get<FileText>('/api/files/text', {

@@ -1560,6 +1560,7 @@
       "truncated": "Die ersten {{size}} werden angezeigt.",
       "textLabel": "Inhalt von {{name}}",
       "notPreviewable": "Für diese Datei gibt es keine Vorschau.",
+      "cannotPlay": "Diese Datei kann in diesem Browser nicht abgespielt werden.",
       "tooLarge": "Zu groß für die Vorschau (höchstens {{size}}).",
       "downloadInstead": "Lade sie herunter, um sie auf diesem Gerät zu öffnen."
     },

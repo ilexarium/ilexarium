@@ -13,6 +13,7 @@ import { UploadsStore } from '../../../core/files/uploads-store';
 import { stubScreenWidth } from '../../../layout/testing';
 import { FilesPage } from './files-page';
 import { FilesPageStore } from './files-page-store';
+import { VideoFrames } from '../file-preview-dialog/video-frames';
 
 const entry = (change: Partial<FileEntry>): FileEntry => ({
   name: 'notes.txt',
@@ -100,6 +101,8 @@ function fakeApi(session: LinuxSession | null) {
       `/api/files/download-folder?path=${encodeURIComponent(path)}${root ? '&root=true' : ''}`,
     previewUrl: (path: string, root?: boolean) =>
       `/api/files/preview?path=${encodeURIComponent(path)}${root ? '&root=true' : ''}`,
+    mediaUrl: (path: string, root?: boolean) =>
+      `/api/files/media?path=${encodeURIComponent(path)}${root ? '&root=true' : ''}`,
     text: vi.fn((_path: string, _root?: boolean) =>
       of<FileText>({ text: 'PORT=8080\n', truncated: false, size: 10 }),
     ),
@@ -114,11 +117,17 @@ function fakeApi(session: LinuxSession | null) {
 async function render(session: LinuxSession | null = ANNA, url = '/system/files') {
   const auth = fakeAuthApi({ user: OWNER });
   const api = fakeApi(session);
+  // The browser draws a video's frame; here a fixed address, released when the preview goes.
+  const videoFrames = {
+    poster: vi.fn((_url: string, _signal: AbortSignal) => Promise.resolve('blob:poster')),
+    release: vi.fn(),
+  };
   TestBed.configureTestingModule({
     providers: [
       provideRouter([{ path: 'system/files', component: FilesPage }]),
       auth.provider,
       { provide: FilesApi, useValue: api },
+      { provide: VideoFrames, useValue: videoFrames },
     ],
   });
   await TestBed.inject(AuthStore).load();
@@ -155,7 +164,7 @@ async function render(session: LinuxSession | null = ANNA, url = '/system/files'
     el.querySelector<HTMLButtonElement>(`button[aria-label="Actions for ${name}"]`)!.click();
     await fixture.whenStable();
   };
-  return { fixture, el, api, button, names, menu, openMenu };
+  return { fixture, el, api, button, names, menu, openMenu, videoFrames };
 }
 
 describe('FilesPage', () => {
@@ -294,6 +303,57 @@ describe('FilesPage', () => {
       image.dispatchEvent(new Event('error'));
       await fixture.whenStable();
       expect(preview()!.textContent).toContain('This file can’t be previewed.');
+    });
+
+    it('a video by its name: played from the media address, a drawn frame its poster', async () => {
+      const { api, fixture, videoFrames } = await render();
+      const store = fixture.debugElement.injector.get(FilesPageStore);
+      store.openPreview(entry({ name: 'Holiday.MP4', size: 900 * 1024 ** 2 }));
+      await vi.waitFor(() => expect(preview()?.querySelector('video')).toBeTruthy());
+      await vi.waitFor(() =>
+        expect(preview()!.querySelector('video')!.getAttribute('poster')).toBe('blob:poster'),
+      );
+      const video = preview()!.querySelector('video')!;
+      expect(video.getAttribute('src')).toBe('/api/files/media?path=%2Fhome%2Fanna%2FHoliday.MP4');
+      expect(video.hasAttribute('controls')).toBe(true);
+      expect(videoFrames.poster.mock.calls[0][0]).toBe(video.getAttribute('src'));
+      expect(api.text).not.toHaveBeenCalled();
+      store.closePreview();
+      await fixture.whenStable();
+      expect(videoFrames.release).toHaveBeenCalledWith('blob:poster');
+      expect(videoFrames.poster.mock.calls[0][1].aborted).toBe(true);
+    });
+
+    it('a video the browser can’t play: said so, Download offered', async () => {
+      const { fixture } = await render();
+      const store = fixture.debugElement.injector.get(FilesPageStore);
+      store.openPreview(entry({ name: 'old.mkv' }));
+      await vi.waitFor(() => expect(preview()?.querySelector('video')).toBeTruthy());
+      preview()!.querySelector('video')!.dispatchEvent(new Event('error'));
+      await vi.waitFor(() =>
+        expect(preview()!.textContent).toContain('This file can’t be played in this browser.'),
+      );
+      expect(preview()!.querySelector('video')).toBeNull();
+      expect(preview()!.querySelector('a[download]')).not.toBeNull();
+    });
+
+    it('audio by its name: an audio player, no poster; as root from root’s files', async () => {
+      const { fixture, button, videoFrames } = await render(UNLOCKED);
+      button('As anna')!.click();
+      await vi.waitFor(() => expect(button('As root')).toBeDefined());
+      await fixture.whenStable();
+      const store = fixture.debugElement.injector.get(FilesPageStore);
+      store.openPreview(entry({ name: 'song.flac' }));
+      await vi.waitFor(() => expect(preview()?.querySelector('audio')).toBeTruthy());
+      expect(preview()!.querySelector('audio')!.getAttribute('src')).toBe(
+        '/api/files/media?path=%2Fhome%2Fanna%2Fsong.flac&root=true',
+      );
+      expect(preview()!.querySelector('video')).toBeNull();
+      expect(videoFrames.poster).not.toHaveBeenCalled();
+      preview()!.querySelector('audio')!.dispatchEvent(new Event('error'));
+      await vi.waitFor(() =>
+        expect(preview()!.textContent).toContain('This file can’t be played in this browser.'),
+      );
     });
 
     it('an image larger than the server shows: said so, not asked for', async () => {

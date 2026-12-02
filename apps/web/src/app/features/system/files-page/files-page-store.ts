@@ -43,7 +43,11 @@ import type { FolderEntries, UploadRequest } from '../../../core/files/files.mod
 import { groupByTopFolder } from '../../../core/files/folder-entries';
 import { UploadsStore } from '../../../core/files/uploads-store';
 import type { FileDeletion, FilePreview, FilePreviewContent, FolderZip } from '../files.model';
-import { PREVIEW_IMAGE_NAME } from './files-page-store.constants';
+import {
+  PREVIEW_AUDIO_NAME,
+  PREVIEW_IMAGE_NAME,
+  PREVIEW_VIDEO_NAME,
+} from './files-page-store.constants';
 
 interface FilesPageState {
   list: FileList | null;
@@ -293,8 +297,8 @@ export const FilesPageStore = signalStore(
       ),
 
       /**
-       * Shows a file: an image by its name (the server checks its bytes), anything else as text.
-       * Another file asked for meanwhile wins.
+       * Shows a file: an image, video or audio by its name (the server checks its bytes), anything
+       * else as text. Another file asked for meanwhile wins.
        */
       openPreview: rxMethod<FileEntry>(
         switchMap((entry) => {
@@ -313,6 +317,16 @@ export const FilesPageStore = signalStore(
             }
             const url = filesApi.previewUrl(path, root);
             patchState(store, { preview: { entry, downloadUrl, content: { kind: 'image', url } } });
+            return EMPTY;
+          }
+          const media = PREVIEW_VIDEO_NAME.test(entry.name)
+            ? 'video'
+            : PREVIEW_AUDIO_NAME.test(entry.name)
+              ? 'audio'
+              : null;
+          if (media) {
+            const url = filesApi.mediaUrl(path, root);
+            patchState(store, { preview: { entry, downloadUrl, content: { kind: media, url } } });
             return EMPTY;
           }
           patchState(store, { preview: { entry, downloadUrl, content: { kind: 'loading' } } });
@@ -334,17 +348,21 @@ export const FilesPageStore = signalStore(
         }),
       ),
 
-      /** The image didn't load: the server refused it (not a real image, too large, gone). */
-      previewImageFailed(): void {
-        const entry = store.preview()?.entry;
-        if (entry)
-          store._previewShows(entry, {
-            kind: 'unavailable',
-            reason: ['files.preview.notPreviewable'],
-          });
+      /**
+       * The image or media didn't load: the server refused it (not one it knows, too large,
+       * gone), or the browser can't play it.
+       */
+      previewFailed(): void {
+        const preview = store.preview();
+        if (!preview) return;
+        const media = preview.content.kind === 'video' || preview.content.kind === 'audio';
+        store._previewShows(preview.entry, {
+          kind: 'unavailable',
+          reason: [media ? 'files.preview.cannotPlay' : 'files.preview.notPreviewable'],
+        });
       },
 
-      previewImageLoaded(): void {
+      previewLoaded(): void {
         store._usedRoot(store.asRoot());
       },
 
