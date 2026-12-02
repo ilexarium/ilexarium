@@ -1113,33 +1113,9 @@ async function install() {
     'its data folder belongs to anna',
     mode('/home/anna/apps/navidrome/data').uid === uidOf('anna'),
   );
-  const ollama = await installTemplate('ollama', 'ollama');
-  check(
-    'Ollama installed',
-    ollama.task?.state === 'succeeded',
-    JSON.stringify(ollama).slice(0, 600),
-  );
-  // Reached from the machine itself, refused on its network address (the template's default).
-  const answers = async (host) => {
-    try {
-      return (
-        await fetch(`http://${host}:11434/api/version`, { signal: AbortSignal.timeout(5000) })
-      ).ok;
-    } catch {
-      return false;
-    }
-  };
-  const networkAddress = Object.values(networkInterfaces())
-    .flat()
-    .find((a) => a && a.family === 'IPv4' && !a.internal)?.address;
-  check('Ollama answers on 127.0.0.1', await answers('127.0.0.1'));
-  check(
-    `Ollama is not reachable on the network address (${networkAddress})`,
-    networkAddress !== undefined && !(await answers(networkAddress)),
-  );
 
   console.log('\nBacking up, through anna’s sudo');
-  // Unlocked again: the installs above may have taken longer than ilex-root's 15 idle minutes.
+  // Unlocked again: the install above may have taken longer than ilex-root's 15 idle minutes.
   await api('POST', '/files/session/sudo', { password: 'anna-smoke-password' });
   const plan = await api('POST', '/backups/plan', {
     destination: '/mnt/backup',

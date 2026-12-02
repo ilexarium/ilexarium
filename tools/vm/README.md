@@ -4,7 +4,7 @@
 release signed with a test key, installs it the way a user does (`get-ilex.sh`), runs the smoke
 test inside (`smoke.mjs`: sign-in, apps, backups and restores through sudo, files, alerts, …),
 installs again as an update and checks again, and updates the oldest supported release
-(`oldest-release`) straight to this one.
+(`oldest-release`) straight to this one — on a second machine, beside the first from the start.
 
 You don't need it for most changes: the unit and e2e tests (`npm run verify`) cover the code.
 It's for changes to the installer, `system/`, the helper and root programs, the database or how a

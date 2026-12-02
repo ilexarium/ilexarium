@@ -116,4 +116,6 @@ jobs:
         run: cat tools/vm/run/df.log || true
       - name: Install test logs
         if: failure()
-        run: tail -n 200 tools/vm/run/release.log tools/vm/run/container.log || true
+        run: |
+          tail -n 200 tools/vm/run/release.log tools/vm/run/container.log || true
+          tail -n 100 tools/vm/run/from.out tools/vm/run/container-from.log tools/vm/run/release-from.log || true

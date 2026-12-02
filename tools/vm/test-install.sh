@@ -164,6 +164,7 @@ if [[ "$MODE" == container ]]; then
   run_in() { docker exec -i "$NAME" "$@"; }
   copy_in() { docker cp "$1" "$NAME:$2"; }
   cleanup() {
+    if [[ -n "${FROM_PID:-}" ]]; then kill "$FROM_PID" 2>/dev/null || true; fi
     if [[ "$KEEP" == 1 ]]; then
       echo "==> Left running: docker exec -it $NAME bash   (remove: docker rm -f $NAME; docker volume rm $NAME-docker $NAME-containerd $NAME-backup)"
     else
@@ -189,6 +190,85 @@ fi
 LOG="$HERE/run/$MODE.log"
 : >"$LOG"
 step() { echo "==> $*" | tee -a "$LOG"; }
+
+# Every release updates from every older one (the project's rule): the oldest supported one is
+# installed on a second machine, its own smoke test sets everything up, and ilex-update takes it
+# straight to this release. Its release address and key are pointed at the test's (the archive
+# carries the real ones) — the only change by hand. It runs beside the main machine, from the
+# start: its own releases folder (latest/ there is its target, never the main run's), its own logs.
+FROM_PID=''
+FROM_LOG="$HERE/run/$MODE-from.log"
+FROM_OUT="$HERE/run/from.out"
+from_release_check() {
+  local OLD_MACHINE="$NAME-from" RELEASES="$HERE/run/releases-from" LOG="$FROM_LOG"
+  : >"$LOG"
+  if [[ -f "$FROM" ]]; then
+    FROM_ARCHIVE="$FROM"
+    cp "$HERE/smoke.mjs" "$HERE/run/smoke-from.mjs"
+  else
+    FROM_ARCHIVE="$HERE/run/ilex-$FROM.tar.gz"
+    curl -fsSL --proto '=https' -o "$FROM_ARCHIVE" "$OLDEST_URL/download/v$FROM/ilex-$FROM.tar.gz"
+    git -C "$ROOT" show "v$FROM:tools/vm/smoke.mjs" >"$HERE/run/smoke-from.mjs"
+    # Its smoke test expects the test releases' address; a published release carries the real one.
+    from_url="$(tar -xzOf "$FROM_ARCHIVE" "ilex-$FROM/release.env" 2>/dev/null | sed -n 's/^RELEASE_URL=//p')"
+    sed -i.bak "s#https://localhost:8443/releases#$from_url#" "$HERE/run/smoke-from.mjs" && rm -f "$HERE/run/smoke-from.mjs.bak"
+    # Older smoke tests install Ollama too, an image of several GB: left out, as this one does.
+    node "$HERE/drop-ollama.mjs" "$HERE/run/smoke-from.mjs"
+  fi
+  # awk reads the whole list (head would stop tar mid-list: a SIGPIPE, which pipefail counts as a
+  # failure) and skips the ._ files a Mac's tar put in 0.2.5's archive.
+  FROM_DIR="$(tar -tzf "$FROM_ARCHIVE" 2>/dev/null | awk -F/ '$1 !~ /^\._/ && !found { print $1; found = 1 }')"
+  IFS=. read -r MAJOR MINOR _ <<<"$VERSION"
+  TARGET="$MAJOR.$((MINOR + 3)).0"
+  step "From ${FROM_DIR#ilex-} straight to $TARGET (this release, ilex-update)"
+  (
+    cd "$ROOT" &&
+      node tools/vm/repack-release.mjs "$ARCHIVE" "$TARGET" &&
+      npm run release:sign -- --key "$KEYS/release.key" --version "$TARGET" --notes "$NOTES" &&
+      npm run release:publish -- "$RELEASES" "$TARGET"
+  ) >"$HERE/run/release-from.log" 2>&1 || { tail -20 "$HERE/run/release-from.log"; exit 1; }
+  old_in() { docker exec -i "$OLD_MACHINE" "$@"; }
+  docker volume rm -f "$OLD_MACHINE-docker" "$OLD_MACHINE-containerd" "$OLD_MACHINE-backup" >/dev/null 2>&1 || true
+  docker run -d --name "$OLD_MACHINE" --hostname ilex-test --privileged --cgroupns=private \
+    --tmpfs /run --tmpfs /run/lock \
+    -v "$OLD_MACHINE-docker:/var/lib/docker" -v "$OLD_MACHINE-containerd:/var/lib/containerd" \
+    -v "$OLD_MACHINE-backup:/mnt/backup" \
+    "$IMAGE" >/dev/null
+  for _ in $(seq 1 30); do
+    state="$(old_in systemctl is-system-running 2>/dev/null || true)"
+    [[ "$state" == running || "$state" == degraded ]] && break
+    sleep 1
+  done
+  old_in bash -c 'DEBIAN_FRONTEND=noninteractive apt-get update -qq && apt-get install -y -qq --no-install-recommends curl ca-certificates openssl iproute2 >/dev/null' >>"$LOG" 2>&1
+  old_in mkdir -p /srv/www /srv/tls
+  docker cp "$RELEASES" "$OLD_MACHINE:/srv/www/releases"
+  docker cp "$FROM_ARCHIVE" "$OLD_MACHINE:/root/"
+  docker cp "$HERE/run/smoke-from.mjs" "$OLD_MACHINE:/root/smoke-from.mjs"
+  docker cp "$HERE/smoke.mjs" "$OLD_MACHINE:/root/smoke.mjs"
+  docker cp "$KEYS/release.pub" "$OLD_MACHINE:/root/test-release.pub"
+  old_in bash -c "cd /root && tar xzf $(basename "$FROM_ARCHIVE") && cd $FROM_DIR && ./install.sh --yes" >>"$LOG" 2>&1 ||
+    { tail -40 "$LOG"; exit 1; }
+  old_in node /root/smoke-from.mjs install | tee -a "$LOG"
+  old_in bash -c '
+    openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 2 -subj /CN=localhost \
+      -addext subjectAltName=DNS:localhost -keyout /srv/tls/key.pem -out /srv/tls/cert.pem 2>/dev/null
+    cp /srv/tls/cert.pem /usr/local/share/ca-certificates/ilex-test-releases.crt && update-ca-certificates >/dev/null
+    systemd-run --unit ilex-test-releases --working-directory=/srv/www \
+      openssl s_server -quiet -WWW -accept 8443 -cert /srv/tls/cert.pem -key /srv/tls/key.pem
+    printf "RELEASE_URL=https://localhost:8443/releases\n" >/etc/ilex/release.env
+    install -m 0644 /root/test-release.pub /etc/ilex/release.pub
+    for _ in $(seq 1 20); do curl -fsS -o /dev/null https://localhost:8443/releases/latest/download/latest.json && exit 0; sleep 0.5; done
+    exit 1' >>"$LOG" 2>&1
+  old_in node /root/smoke.mjs self-update "$TARGET" updated | tee -a "$LOG"
+}
+if [[ -n "$FROM" && "$MODE" == container && "$OS" != arch ]]; then
+  echo "==> Started beside it: the update from ${FROM##*/} (output: ${FROM_OUT#"$ROOT"/})"
+  # Copied now, before the main run publishes its own versions into its folder.
+  rm -rf "$HERE/run/releases-from" && cp -R "$RELEASES" "$HERE/run/releases-from"
+  # set -o pipefail is inherited: a failed smoke test fails the function through its tee.
+  (set -e; from_release_check) >"$FROM_OUT" 2>&1 </dev/null &
+  FROM_PID=$!
+fi
 
 # The test's own tools, and a certificate the machine trusts: each system's way.
 if [[ "$OS" == arch ]]; then
@@ -405,67 +485,17 @@ uninstall
 install_fresh
 run_in node /root/smoke.mjs recover-app | tee -a "$LOG"
 
-# Every release updates from every older one (the project's rule): the oldest supported one is
-# installed on a second machine, its own smoke test sets everything up, and ilex-update takes it
-# straight to this release. Its release address and key are pointed at the test's (the archive
-# carries the real ones) — the only change by hand.
-if [[ -n "$FROM" && "$MODE" == container && "$OS" != arch ]]; then
-  OLD_MACHINE="$NAME-from"
-  if [[ -f "$FROM" ]]; then
-    FROM_ARCHIVE="$FROM"
-    cp "$HERE/smoke.mjs" "$HERE/run/smoke-from.mjs"
-  else
-    FROM_ARCHIVE="$HERE/run/ilex-$FROM.tar.gz"
-    curl -fsSL --proto '=https' -o "$FROM_ARCHIVE" "$OLDEST_URL/download/v$FROM/ilex-$FROM.tar.gz"
-    git -C "$ROOT" show "v$FROM:tools/vm/smoke.mjs" >"$HERE/run/smoke-from.mjs"
-    # Its smoke test expects the test releases' address; a published release carries the real one.
-    from_url="$(tar -xzOf "$FROM_ARCHIVE" "ilex-$FROM/release.env" 2>/dev/null | sed -n 's/^RELEASE_URL=//p')"
-    sed -i.bak "s#https://localhost:8443/releases#$from_url#" "$HERE/run/smoke-from.mjs" && rm -f "$HERE/run/smoke-from.mjs.bak"
+if [[ -n "$FROM_PID" ]]; then
+  echo '==> Waiting for the update from the oldest release (beside it)'
+  from_status=0
+  wait "$FROM_PID" || from_status=$?
+  FROM_PID=''
+  tee -a "$LOG" <"$FROM_OUT"
+  cat "$FROM_LOG" >>"$LOG"
+  if ((from_status != 0)); then
+    echo "  FAIL the update from the oldest release (log: ${FROM_LOG#"$ROOT"/})" | tee -a "$LOG"
+    exit 1
   fi
-  # awk reads the whole list (head would stop tar mid-list: a SIGPIPE, which pipefail counts as a
-  # failure) and skips the ._ files a Mac's tar put in 0.2.5's archive.
-  FROM_DIR="$(tar -tzf "$FROM_ARCHIVE" 2>/dev/null | awk -F/ '$1 !~ /^\._/ && !found { print $1; found = 1 }')"
-  TARGET="$MAJOR.$((MINOR + 3)).0"
-  step "From ${FROM_DIR#ilex-} straight to $TARGET (this release, ilex-update)"
-  (
-    cd "$ROOT" &&
-      node tools/vm/repack-release.mjs "$ARCHIVE" "$TARGET" &&
-      npm run release:sign -- --key "$KEYS/release.key" --version "$TARGET" --notes "$NOTES" &&
-      npm run release:publish -- "$RELEASES" "$TARGET"
-  ) >>"$HERE/run/release.log" 2>&1 || { tail -20 "$HERE/run/release.log"; exit 1; }
-  old_in() { docker exec -i "$OLD_MACHINE" "$@"; }
-  docker volume rm -f "$OLD_MACHINE-docker" "$OLD_MACHINE-containerd" "$OLD_MACHINE-backup" >/dev/null 2>&1 || true
-  docker run -d --name "$OLD_MACHINE" --hostname ilex-test --privileged --cgroupns=private \
-    --tmpfs /run --tmpfs /run/lock \
-    -v "$OLD_MACHINE-docker:/var/lib/docker" -v "$OLD_MACHINE-containerd:/var/lib/containerd" \
-    -v "$OLD_MACHINE-backup:/mnt/backup" \
-    "$IMAGE" >/dev/null
-  for _ in $(seq 1 30); do
-    state="$(old_in systemctl is-system-running 2>/dev/null || true)"
-    [[ "$state" == running || "$state" == degraded ]] && break
-    sleep 1
-  done
-  old_in bash -c 'DEBIAN_FRONTEND=noninteractive apt-get update -qq && apt-get install -y -qq --no-install-recommends curl ca-certificates openssl iproute2 >/dev/null' >>"$LOG" 2>&1
-  old_in mkdir -p /srv/www /srv/tls
-  docker cp "$RELEASES" "$OLD_MACHINE:/srv/www/releases"
-  docker cp "$FROM_ARCHIVE" "$OLD_MACHINE:/root/"
-  docker cp "$HERE/run/smoke-from.mjs" "$OLD_MACHINE:/root/smoke-from.mjs"
-  docker cp "$HERE/smoke.mjs" "$OLD_MACHINE:/root/smoke.mjs"
-  docker cp "$KEYS/release.pub" "$OLD_MACHINE:/root/test-release.pub"
-  old_in bash -c "cd /root && tar xzf $(basename "$FROM_ARCHIVE") && cd $FROM_DIR && ./install.sh --yes" >>"$LOG" 2>&1 ||
-    { tail -40 "$LOG"; exit 1; }
-  old_in node /root/smoke-from.mjs install | tee -a "$LOG"
-  old_in bash -c '
-    openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 2 -subj /CN=localhost \
-      -addext subjectAltName=DNS:localhost -keyout /srv/tls/key.pem -out /srv/tls/cert.pem 2>/dev/null
-    cp /srv/tls/cert.pem /usr/local/share/ca-certificates/ilex-test-releases.crt && update-ca-certificates >/dev/null
-    systemd-run --unit ilex-test-releases --working-directory=/srv/www \
-      openssl s_server -quiet -WWW -accept 8443 -cert /srv/tls/cert.pem -key /srv/tls/key.pem
-    printf "RELEASE_URL=https://localhost:8443/releases\n" >/etc/ilex/release.env
-    install -m 0644 /root/test-release.pub /etc/ilex/release.pub
-    for _ in $(seq 1 20); do curl -fsS -o /dev/null https://localhost:8443/releases/latest/download/latest.json && exit 0; sleep 0.5; done
-    exit 1' >>"$LOG" 2>&1
-  old_in node /root/smoke.mjs self-update "$TARGET" updated | tee -a "$LOG"
 fi
 
 step "Done — log: ${LOG#"$ROOT"/}"
