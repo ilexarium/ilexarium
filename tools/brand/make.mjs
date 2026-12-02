@@ -68,7 +68,7 @@ const lockup = (markFill, textFill, title) =>
     title,
   );
 
-// The app icon: the mark in white on a sage tile.
+// The app icon: the mark in near-black on a honey tile.
 const tile = (rx = 15) => `<rect width="64" height="64" rx="${rx}" fill="${COLOR.tile}"/>`;
 const centred = (scale) =>
   `translate(${(32 - 32 * scale).toFixed(2)} ${(32 - 34 * scale).toFixed(2)}) scale(${scale})`;
@@ -77,7 +77,7 @@ const appIcon = tile() + `<g transform="${centred(0.8)}">${markPath(COLOR.onTile
 const maskable = `<rect width="64" height="64" fill="${COLOR.tile}"/><g transform="${centred(0.68)}">${markPath(COLOR.onTile)}</g>`;
 // GitHub's profile picture: a full square too — sites round the corners themselves, and a tile's own transparent corners show through theirs.
 const avatar = `<rect width="64" height="64" fill="${COLOR.tile}"/><g transform="${centred(0.72)}">${markPath(COLOR.onTile)}</g>`;
-// Light sage where the browser is dark, so the mark stays visible on a dark tab bar.
+// Honey where the browser is dark, so the mark stays visible on a dark tab bar.
 const favicon = `<style>path{fill:${COLOR.primary}}@media (prefers-color-scheme:dark){path{fill:${COLOR.primaryDark}}}</style><path fill-rule="evenodd" d="${SMALL_D}"/>`;
 
 const files = {
@@ -117,7 +117,7 @@ await png(svg('0 0 64 64', maskable, 'Ilexarium'), 512, 'icon-maskable-512.png')
 await png(iconSvg, 500, 'ilexarium-avatar.png');
 await png(svg('0 0 64 64', avatar, 'Ilexarium'), 500, 'ilexarium-avatar-github.png');
 
-// favicon.ico: the small-size version at exactly 1×, 2× and 3× its grid (the ICO has no dark mode: the light sage).
+// favicon.ico: the small-size version at exactly 1×, 2× and 3× its grid (the ICO has no dark mode: the deep honey).
 const ico16 = await png(files['favicon.svg'], 16);
 const ico32 = await png(files['favicon.svg'], 32);
 const ico48 = await png(files['favicon.svg'], 48);
