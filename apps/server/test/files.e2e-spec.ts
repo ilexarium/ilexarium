@@ -36,6 +36,7 @@ describe.skipIf(!sshdUp)('files (e2e)', () => {
 
   const api = () => ({
     get: (path: string) => request(origin).get(`/api${path}`).set('Cookie', cookie),
+    head: (path: string) => request(origin).head(`/api${path}`).set('Cookie', cookie),
     post: (path: string, body: object = {}) =>
       request(origin).post(`/api${path}`).set('Origin', origin).set('Cookie', cookie).send(body),
     put: (path: string, body: Buffer | string) =>
@@ -370,6 +371,9 @@ describe.skipIf(!sshdUp)('files (e2e)', () => {
       'content-security-policy': "default-src 'none'; sandbox",
       'cache-control': 'no-store',
     });
+    const head = await api().head(url('clip.mp4')).expect(200);
+    expect(head.headers['content-length']).toBe(String(mp4.length));
+    expect(head.headers['content-type']).toBe('video/mp4');
     const part = await bytes(api().get(url('clip.mp4')).set('Range', 'bytes=100-199')).expect(206);
     expect((part.body as Buffer).equals(mp4.subarray(100, 200))).toBe(true);
     expect(part.headers['content-range']).toBe(`bytes 100-199/${mp4.length}`);

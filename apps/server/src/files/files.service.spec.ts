@@ -1,4 +1,5 @@
 import {
+  appendFileSync,
   chmodSync,
   existsSync,
   mkdirSync,
@@ -242,6 +243,7 @@ describe('FilesService.upload', () => {
 describe('FilesService previews', () => {
   let dir: string;
   let usedRoot: ReturnType<typeof vi.fn>;
+  let touch: ReturnType<typeof vi.fn>;
   let files: FilesService;
   let sftpAsked: boolean[];
   const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]);
@@ -255,6 +257,7 @@ describe('FilesService previews', () => {
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), 'files-'));
     usedRoot = vi.fn();
+    touch = vi.fn();
     sftpAsked = [];
     const linuxSessions = {
       sftp: (_id: string, options?: { root?: boolean }) => {
@@ -262,6 +265,7 @@ describe('FilesService previews', () => {
         return { sftp: new Sftp(fakeSftp()), username: 'anna' };
       },
       usedRoot,
+      touch,
     } as unknown as LinuxSessions;
     files = new FilesService(linuxSessions, {} as SystemReader, {} as AuditService);
   });
@@ -332,7 +336,12 @@ describe('FilesService previews', () => {
   it.each([
     ['an MP4', Buffer.from('\0\0\0\x18ftypisom\0\0\x02\0', 'latin1'), 'video/mp4'],
     ['an M4A', Buffer.from('\0\0\0\x20ftypM4A \0\0\0\0', 'latin1'), 'audio/mp4'],
-    ['a MOV', Buffer.from('\0\0\0\x14ftypqt  \0\0\0\0', 'latin1'), 'video/quicktime'],
+    [
+      'a MOV (as MP4: Firefox plays it so)',
+      Buffer.from('\0\0\0\x14ftypqt  \0\0\0\0', 'latin1'),
+      'video/mp4',
+    ],
+    ['an older MOV', Buffer.from('\0\0\0\x08wide\0\x10\0\0mdat', 'latin1'), 'video/mp4'],
     ['a WebM', Buffer.from('\x1a\x45\xdf\xa3\x9f\x42\x82\x84webm', 'latin1'), 'video/webm'],
     [
       'an MKV',
@@ -355,6 +364,10 @@ describe('FilesService previews', () => {
       Buffer.from('<html><script>alert(1)</script></html>'),
       Buffer.from('RIFF\x10\0\0\0WEBPVP8 ', 'latin1'),
       Buffer.from([0xff, 0xe8, 0, 0]), // a reserved MPEG version
+      Buffer.from([0xff, 0xfe, 0x3c, 0x00]), // UTF-16 text: "<"
+      Buffer.from([0xff, 0xfb, 0xf0, 0x64]), // a bitrate index that's reserved
+      Buffer.from('\0\0\0\x18ftypheic\0\0\0\0', 'latin1'), // an image (HEIC)
+      Buffer.from('\0\0\0\x1cftypavif\0\0\0\0', 'latin1'), // an image (AVIF)
       Buffer.from([0xff, 0xd8, 0xff, 0xe0]), // a JPEG: no frame sync
       Buffer.from('ftyp'),
       Buffer.alloc(0),
@@ -385,7 +398,18 @@ describe('FilesService previews', () => {
     expect((await collect(await media.read(null))).equals(content)).toBe(true);
     const part = await collect(await media.read({ start: 150_000, end: 150_099 }));
     expect(part.equals(content.subarray(150_000, 150_100))).toBe(true);
+    // The bytes sent keep the Linux session from running out (not sudo: not as root).
+    expect(touch).toHaveBeenCalled();
     expect(usedRoot).not.toHaveBeenCalled();
+  });
+
+  it('media: a file still growing is sent only up to the size its length said', async () => {
+    const path = join(dir, 'rec.webm');
+    const start = Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(1000, 1)]);
+    writeFileSync(path, start);
+    const media = await files.previewMedia('s1', path);
+    appendFileSync(path, Buffer.alloc(5000, 2));
+    expect((await collect(await media.read(null))).equals(start)).toBe(true);
   });
 
   it('media: a page, a folder or a missing file is refused', async () => {

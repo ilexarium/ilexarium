@@ -21,9 +21,13 @@ import { filesCode, removalError, toFilesError } from './files-errors.js';
 import {
   DELETE_TIMEOUT_MS,
   NEW_FILE_MODE,
+  EBML_MAGIC,
   PREVIEW_AUDIO_MP4_BRANDS,
   PREVIEW_IMAGE_SIGNATURES,
   PREVIEW_MEDIA_HEAD_BYTES,
+  PREVIEW_MEDIA_PREFIXES,
+  PREVIEW_VIDEO_MP4_BRANDS,
+  QUICKTIME_LEADING_ATOMS,
   PREVIEW_SIGNATURE_BYTES,
   S_IFDIR,
   S_IFLNK,
@@ -72,23 +76,37 @@ export function previewMediaType(head: Buffer): string | null {
   if (head.length >= 12 && ascii(4, 8) === 'ftyp') {
     const brand = ascii(8, 12);
     if (PREVIEW_AUDIO_MP4_BRANDS.includes(brand)) return 'audio/mp4';
-    return brand === 'qt  ' ? 'video/quicktime' : 'video/mp4';
+    return PREVIEW_VIDEO_MP4_BRANDS.includes(brand) ? 'video/mp4' : null;
   }
-  if (head.length >= 4 && head.readUInt32BE(0) === 0x1a45dfa3) {
+  if (head.length >= 8 && QUICKTIME_LEADING_ATOMS.includes(ascii(4, 8))) return 'video/mp4';
+  if (head.length >= 4 && head.readUInt32BE(0) === EBML_MAGIC) {
     return head.includes('webm', 0, 'latin1') ? 'video/webm' : 'video/x-matroska';
   }
-  if (ascii(0, 4) === 'OggS')
+  if (ascii(0, 4) === 'OggS') {
     return head.includes('\x80theora', 0, 'latin1') ? 'video/ogg' : 'audio/ogg';
-  if (ascii(0, 3) === 'ID3') return 'audio/mpeg';
-  if (head.length >= 12 && ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WAVE') return 'audio/wav';
-  if (ascii(0, 4) === 'fLaC') return 'audio/flac';
-  // A frame sync (11 bits set): layer bits 00 is AAC in ADTS, anything else MPEG audio.
-  if (head.length >= 2 && head[0] === 0xff && (head[1] & 0xe0) === 0xe0) {
-    const layer = head[1] & 0x06;
-    if ((head[1] & 0x18) === 0x08) return null; // a reserved MPEG version
-    return layer === 0 ? 'audio/aac' : 'audio/mpeg';
   }
-  return null;
+  if (head.length >= 12 && ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WAVE') return 'audio/wav';
+  const known = PREVIEW_MEDIA_PREFIXES.find(({ prefix }) => ascii(0, prefix.length) === prefix);
+  if (known) return known.type;
+  return frameSyncType(head);
+}
+
+/**
+ * MP3 or AAC (ADTS) without tags, by its first frame header: the sync (11 bits set), then fields
+ * that must not hold their reserved values — so text in UTF-16 (`FF FE`) isn't taken for audio.
+ */
+function frameSyncType(head: Buffer): string | null {
+  if (head.length < 3 || head[0] !== 0xff || (head[1] & 0xe0) !== 0xe0) return null;
+  const layer = (head[1] >> 1) & 0x03;
+  if (layer === 0) {
+    // ADTS: MPEG-2/4 (version bits 1x), a sampling frequency index up to 12.
+    const frequency = (head[2] >> 2) & 0x0f;
+    return (head[1] & 0x10) !== 0 && frequency <= 12 ? 'audio/aac' : null;
+  }
+  const version = (head[1] >> 3) & 0x03;
+  const bitrate = head[2] >> 4;
+  const sampleRate = (head[2] >> 2) & 0x03;
+  return version !== 1 && bitrate !== 0x0f && sampleRate !== 3 ? 'audio/mpeg' : null;
 }
 
 /**
@@ -312,7 +330,7 @@ export class FilesService {
 
   /**
    * Audio or video for the preview, a range at a time: its type from its first bytes (anything
-   * else refused). A range starts anywhere in the file, so the head is read on its own; the type
+   * else refused); `read(null)` is the whole file as it was when asked. A range starts anywhere in the file, so the head is read on its own; the type
    * is sent with `nosniff` and a sandbox, so a file changed in between still can't run as a page.
    */
   async previewMedia(appSessionId: string, path: string, root = false): Promise<PreviewMedia> {
@@ -326,17 +344,20 @@ export class FilesService {
     if (head === null) throw linuxError(FILES_ERROR_CODES.notFound, 'No such file or folder');
     const type = previewMediaType(head);
     if (!type) throw linuxError(FILES_ERROR_CODES.notPreviewable, 'Not audio or video it knows');
-    // As root, the bytes sent keep sudo unlocked while they flow, like a download.
-    const keepRoot = () => root && this.linuxSessions.usedRoot(appSessionId);
+    // Bytes flowing count as use: a film played on one long request keeps the Linux session (and,
+    // as root, sudo) from running out under it.
+    const keepUsing = () =>
+      root ? this.linuxSessions.usedRoot(appSessionId) : this.linuxSessions.touch(appSessionId);
     return {
       type,
       size: info.size,
+      // Never past the size sent as its length: a file still being written stops there.
       read: async (range) => {
-        const source = await sftp.readStream(target, range ?? undefined);
+        const source = await sftp.readStream(target, range ?? { start: 0, end: info.size - 1 });
         async function* counted(): AsyncGenerator<Buffer> {
           try {
             for await (const chunk of source as AsyncIterable<Buffer>) {
-              keepRoot();
+              keepUsing();
               yield chunk;
             }
           } finally {

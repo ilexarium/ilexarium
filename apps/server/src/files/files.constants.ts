@@ -79,5 +79,43 @@ export const PREVIEW_SIGNATURE_BYTES = 12;
 /** Enough of a file's start to tell its audio or video type (Matroska's DocType included). */
 export const PREVIEW_MEDIA_HEAD_BYTES = 64;
 
-/** ISO-BMFF brands that are audio only (M4A, audiobooks, protected iTunes audio). */
-export const PREVIEW_AUDIO_MP4_BRANDS = ['M4A ', 'M4B ', 'M4P '];
+/**
+ * ISO-BMFF major brands (an `ftyp` box) the preview plays: MP4, M4V, 3GP, QuickTime — sent as
+ * video/mp4 (Firefox refuses video/quicktime by its label, though it plays the H.264 inside) —
+ * and the audio-only ones. HEIC, AVIF and other ISO-BMFF images aren't among them.
+ */
+export const PREVIEW_VIDEO_MP4_BRANDS = [
+  'isom',
+  'iso2',
+  'iso4',
+  'iso5',
+  'iso6',
+  'mp41',
+  'mp42',
+  'avc1',
+  'dash',
+  'mmp4',
+  'M4V ',
+  'M4VH',
+  'M4VP',
+  'MSNV',
+  'f4v ',
+  '3gp4',
+  '3gp5',
+  '3gp6',
+  '3g2a',
+  'qt  ',
+];
+export const PREVIEW_AUDIO_MP4_BRANDS = ['M4A ', 'M4B ', 'M4P ', 'f4a '];
+
+/** Older QuickTime files start with one of these atoms, without an `ftyp` box. */
+export const QUICKTIME_LEADING_ATOMS = ['moov', 'mdat', 'wide', 'free', 'skip', 'pnot'];
+
+/** Matroska's (and WebM's) EBML header; WebM says so in its DocType. */
+export const EBML_MAGIC = 0x1a45dfa3;
+
+/** Files told by their first bytes alone. */
+export const PREVIEW_MEDIA_PREFIXES: { prefix: string; type: string }[] = [
+  { prefix: 'ID3', type: 'audio/mpeg' },
+  { prefix: 'fLaC', type: 'audio/flac' },
+];

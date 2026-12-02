@@ -204,13 +204,18 @@ export class FilesController {
       res.status(416).set('Content-Range', `bytes */${media.size}`).end();
       return;
     }
-    const stream = await media.read(range);
     res.status(range ? 206 : 200).set({
       'Content-Type': media.type,
       'Content-Disposition': 'inline',
       'Content-Length': String(range ? range.end - range.start + 1 : media.size),
       ...(range && { 'Content-Range': `bytes ${range.start}-${range.end}/${media.size}` }),
     });
+    // Express answers HEAD with this handler: the headers only, nothing read.
+    if (req.method === 'HEAD') {
+      res.end();
+      return;
+    }
+    const stream = await media.read(range);
     await pipeline(stream, res).catch(() => res.destroy());
   }
 
