@@ -340,6 +340,62 @@ describe.skipIf(!sshdUp)('files (e2e)', () => {
       .expect(204);
   });
 
+  it('plays audio and video a range at a time (checked, sandboxed); refuses the rest', async () => {
+    const started = new Date();
+    const media = `/home/anna/e2e-media-${Date.now()}`;
+    await api()
+      .post('/files/folder', { parent: '/home/anna', name: media.split('/').pop() })
+      .expect(204);
+    const mp4 = Buffer.concat([
+      Buffer.from([0, 0, 0, 0x18]),
+      Buffer.from('ftypisom'),
+      Buffer.from(Array.from({ length: 10_000 }, (_, i) => i % 256)),
+    ]);
+    await api()
+      .put(`/files/upload?folder=${q(media)}&name=clip.mp4`, mp4)
+      .expect(204);
+    await api()
+      .put(`/files/upload?folder=${q(media)}&name=fake.mp4`, '<script>alert(1)</script>')
+      .expect(204);
+    const url = (name: string) => `/files/media?path=${q(`${media}/${name}`)}`;
+
+    const whole = await bytes(api().get(url('clip.mp4'))).expect(200);
+    expect((whole.body as Buffer).equals(mp4)).toBe(true);
+    expect(whole.headers).toMatchObject({
+      'content-type': 'video/mp4',
+      'content-length': String(mp4.length),
+      'accept-ranges': 'bytes',
+      'content-disposition': 'inline',
+      'x-content-type-options': 'nosniff',
+      'content-security-policy': "default-src 'none'; sandbox",
+      'cache-control': 'no-store',
+    });
+    const part = await bytes(api().get(url('clip.mp4')).set('Range', 'bytes=100-199')).expect(206);
+    expect((part.body as Buffer).equals(mp4.subarray(100, 200))).toBe(true);
+    expect(part.headers['content-range']).toBe(`bytes 100-199/${mp4.length}`);
+    expect(part.headers['content-length']).toBe('100');
+    const tail = await bytes(api().get(url('clip.mp4')).set('Range', 'bytes=-10')).expect(206);
+    expect((tail.body as Buffer).equals(mp4.subarray(-10))).toBe(true);
+    const outside = await api()
+      .get(url('clip.mp4'))
+      .set('Range', `bytes=${mp4.length}-`)
+      .expect(416);
+    expect(outside.headers['content-range']).toBe(`bytes */${mp4.length}`);
+    expect((await api().get(url('fake.mp4')).expect(409)).body.code).toBe('not_previewable');
+    expect(
+      (
+        await api()
+          .get(`/files/media?path=${q('/etc/shadow')}`)
+          .expect(403)
+      ).body.code,
+    ).toBe('permission_denied');
+    const audited = await prisma.auditEvent.findMany({ where: { at: { gte: started } } });
+    expect(new Set(audited.map((a) => a.action))).toEqual(new Set(['files.upload']));
+    await api()
+      .delete(`/files?path=${q(media)}`)
+      .expect(204);
+  });
+
   it('zips a folder as anna: what she can’t read is listed, not sent; refusals before any byte', async () => {
     // Root's only, both of them: anna sees the names, never the contents.
     const zip = await bytes(api().get(`/files/download-folder?path=${q('/etc/sudoers.d')}`)).expect(
@@ -396,6 +452,17 @@ describe.skipIf(!sshdUp)('files (e2e)', () => {
       .get(`/files/text?path=${q('/home/bob/private.txt')}&root=true`)
       .expect(200);
     expect(preview.body).toEqual({ text: 'secret\n', truncated: false, size: 7 });
+    const song = Buffer.concat([Buffer.from('ID3'), Buffer.alloc(500, 3)]);
+    await api()
+      .put(`/files/upload?folder=${q(rootFolder)}&name=song.mp3&root=true`, song)
+      .expect(204);
+    const played = await bytes(
+      api()
+        .get(`/files/media?path=${q(`${rootFolder}/song.mp3`)}&root=true`)
+        .set('Range', 'bytes=0-9'),
+    ).expect(206);
+    expect(played.headers['content-type']).toBe('audio/mpeg');
+    expect((played.body as Buffer).equals(song.subarray(0, 10))).toBe(true);
     await api()
       .post('/files/rename', { from: `${rootFolder}/a.txt`, to: `${rootFolder}/b.txt`, root: true })
       .expect(204);
@@ -429,6 +496,8 @@ describe.skipIf(!sshdUp)('files (e2e)', () => {
     ).toEqual([
       'files.new_folder requested',
       'files.new_folder success',
+      'files.upload requested',
+      'files.upload success',
       'files.upload requested',
       'files.upload success',
       'files.rename requested',

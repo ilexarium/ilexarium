@@ -75,3 +75,9 @@ export const PREVIEW_IMAGE_SIGNATURES: { type: string; bytes: (number | null)[] 
 
 /** Enough of a file's start to tell its image type. */
 export const PREVIEW_SIGNATURE_BYTES = 12;
+
+/** Enough of a file's start to tell its audio or video type (Matroska's DocType included). */
+export const PREVIEW_MEDIA_HEAD_BYTES = 64;
+
+/** ISO-BMFF brands that are audio only (M4A, audiobooks, protected iTunes audio). */
+export const PREVIEW_AUDIO_MP4_BRANDS = ['M4A ', 'M4B ', 'M4P '];

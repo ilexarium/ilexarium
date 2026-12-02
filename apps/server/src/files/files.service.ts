@@ -21,14 +21,22 @@ import { filesCode, removalError, toFilesError } from './files-errors.js';
 import {
   DELETE_TIMEOUT_MS,
   NEW_FILE_MODE,
+  PREVIEW_AUDIO_MP4_BRANDS,
   PREVIEW_IMAGE_SIGNATURES,
+  PREVIEW_MEDIA_HEAD_BYTES,
   PREVIEW_SIGNATURE_BYTES,
   S_IFDIR,
   S_IFLNK,
   S_IFMT,
   S_IFREG,
 } from './files.constants.js';
-import type { Download, FolderDownload, PreviewImage } from './files.model.js';
+import type {
+  ByteRange,
+  Download,
+  FolderDownload,
+  PreviewImage,
+  PreviewMedia,
+} from './files.model.js';
 import { zipFolder, zipTopName } from './folder-zip.js';
 import type { AuditAction } from '../audit/audit-actions.js';
 import { protectedFolder } from './protected-folders.js';
@@ -53,6 +61,48 @@ export function previewImageType(head: Buffer): string | null {
       head.length >= bytes.length && bytes.every((byte, i) => byte === null || head[i] === byte),
   );
   return match?.type ?? null;
+}
+
+/**
+ * The audio or video type of a file's first bytes, or null when they're not one the preview
+ * plays: MP4/M4A/MOV (an ISO-BMFF `ftyp` box), WebM/Matroska, Ogg, MP3, AAC (ADTS), WAV, FLAC.
+ */
+export function previewMediaType(head: Buffer): string | null {
+  const ascii = (start: number, end: number) => head.toString('latin1', start, end);
+  if (head.length >= 12 && ascii(4, 8) === 'ftyp') {
+    const brand = ascii(8, 12);
+    if (PREVIEW_AUDIO_MP4_BRANDS.includes(brand)) return 'audio/mp4';
+    return brand === 'qt  ' ? 'video/quicktime' : 'video/mp4';
+  }
+  if (head.length >= 4 && head.readUInt32BE(0) === 0x1a45dfa3) {
+    return head.includes('webm', 0, 'latin1') ? 'video/webm' : 'video/x-matroska';
+  }
+  if (ascii(0, 4) === 'OggS')
+    return head.includes('\x80theora', 0, 'latin1') ? 'video/ogg' : 'audio/ogg';
+  if (ascii(0, 3) === 'ID3') return 'audio/mpeg';
+  if (head.length >= 12 && ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WAVE') return 'audio/wav';
+  if (ascii(0, 4) === 'fLaC') return 'audio/flac';
+  // A frame sync (11 bits set): layer bits 00 is AAC in ADTS, anything else MPEG audio.
+  if (head.length >= 2 && head[0] === 0xff && (head[1] & 0xe0) === 0xe0) {
+    const layer = head[1] & 0x06;
+    if ((head[1] & 0x18) === 0x08) return null; // a reserved MPEG version
+    return layer === 0 ? 'audio/aac' : 'audio/mpeg';
+  }
+  return null;
+}
+
+/**
+ * The one byte range to send, from Express's `req.range()`: null for the whole file (no Range,
+ * a malformed one, another unit, or several ranges — allowed by RFC 9110), `unsatisfiable` when
+ * it lies outside the file.
+ */
+export function mediaRange(
+  ranges: { type: string; length: number; [index: number]: ByteRange } | -1 | -2 | undefined,
+): ByteRange | null | 'unsatisfiable' {
+  if (ranges === -1) return 'unsatisfiable';
+  if (ranges === undefined || ranges === -2) return null;
+  if (ranges.type !== 'bytes' || ranges.length !== 1) return null;
+  return { start: ranges[0].start, end: ranges[0].end };
 }
 
 /** `rwxr-x---` (with s/t for setuid, setgid and sticky, like `ls -l`). */
@@ -258,6 +308,47 @@ export class FilesService {
     // Destroyed before the generator starts (the browser gave up), its `finally` never runs.
     stream.once('close', () => source.destroy());
     return { type, stream };
+  }
+
+  /**
+   * Audio or video for the preview, a range at a time: its type from its first bytes (anything
+   * else refused). A range starts anywhere in the file, so the head is read on its own; the type
+   * is sent with `nosniff` and a sandbox, so a file changed in between still can't run as a page.
+   */
+  async previewMedia(appSessionId: string, path: string, root = false): Promise<PreviewMedia> {
+    const { sftp } = this.linuxSessions.sftp(appSessionId, { root });
+    const target = posix.normalize(path);
+    const info = await sftp.stat(target);
+    if (typeOf(info.mode) !== 'file') {
+      throw linuxError(FILES_ERROR_CODES.wrongType, 'Only files can be previewed');
+    }
+    const head = await sftp.read(target, PREVIEW_MEDIA_HEAD_BYTES);
+    if (head === null) throw linuxError(FILES_ERROR_CODES.notFound, 'No such file or folder');
+    const type = previewMediaType(head);
+    if (!type) throw linuxError(FILES_ERROR_CODES.notPreviewable, 'Not audio or video it knows');
+    // As root, the bytes sent keep sudo unlocked while they flow, like a download.
+    const keepRoot = () => root && this.linuxSessions.usedRoot(appSessionId);
+    return {
+      type,
+      size: info.size,
+      read: async (range) => {
+        const source = await sftp.readStream(target, range ?? undefined);
+        async function* counted(): AsyncGenerator<Buffer> {
+          try {
+            for await (const chunk of source as AsyncIterable<Buffer>) {
+              keepRoot();
+              yield chunk;
+            }
+          } finally {
+            source.destroy();
+          }
+        }
+        const stream = Readable.from(counted(), { objectMode: false });
+        // Destroyed before the generator starts (seeking cancels requests), its `finally` never runs.
+        stream.once('close', () => source.destroy());
+        return stream;
+      },
+    };
   }
 
   /**

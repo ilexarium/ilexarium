@@ -37,7 +37,7 @@ import {
   LinuxSudoDto,
   NewFolderDto,
 } from './files.dto.js';
-import { FilesService } from './files.service.js';
+import { FilesService, mediaRange } from './files.service.js';
 
 /**
  * Linux sign-in and the file explorer. Every route needs an
@@ -179,6 +179,39 @@ export class FilesController {
       'Cache-Control': 'no-store',
     });
     await pipeline(image.stream, res).catch(() => res.destroy());
+  }
+
+  /**
+   * Audio or video for the preview, one byte range at a time (seeking); its type checked from its
+   * bytes, sandboxed and never sniffed like the image preview.
+   */
+  @Get('media')
+  async media(
+    @Query() { path, root }: FilePathQueryDto,
+    @CurrentSession() session: { id: string },
+    @Req() req: Request,
+    @Res() res: Response,
+  ): Promise<void> {
+    const media = await this.filesService.previewMedia(session.id, path, root === 'true');
+    const range = mediaRange(req.range(media.size, { combine: true }));
+    res.set({
+      'Accept-Ranges': 'bytes',
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+      'Cache-Control': 'no-store',
+    });
+    if (range === 'unsatisfiable') {
+      res.status(416).set('Content-Range', `bytes */${media.size}`).end();
+      return;
+    }
+    const stream = await media.read(range);
+    res.status(range ? 206 : 200).set({
+      'Content-Type': media.type,
+      'Content-Disposition': 'inline',
+      'Content-Length': String(range ? range.end - range.start + 1 : media.size),
+      ...(range && { 'Content-Range': `bytes ${range.start}-${range.end}/${media.size}` }),
+    });
+    await pipeline(stream, res).catch(() => res.destroy());
   }
 
   /** A text file's start as JSON: never served as a page. */

@@ -91,10 +91,13 @@ export class Sftp {
     return content.toString('utf8');
   }
 
-  /** Opened before anything is sent, so a file Linux won't let this account read is a clear 403. */
-  async readStream(path: string): Promise<Readable> {
+  /**
+   * Opened before anything is sent, so a file Linux won't let this account read is a clear 403.
+   * With a range, only its bytes (both ends included).
+   */
+  async readStream(path: string, range?: { start: number; end: number }): Promise<Readable> {
     const handle = await call<Buffer>((done) => this.sftp.open(path, 'r', done));
-    return this.sftp.createReadStream(path, { handle, autoClose: true });
+    return this.sftp.createReadStream(path, { handle, autoClose: true, ...range });
   }
 
   /**

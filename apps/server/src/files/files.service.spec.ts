@@ -19,7 +19,7 @@ import type { SystemReader } from '../host/system-reader.js';
 import type { LinuxSessions } from '../linux-sessions/linux-sessions.js';
 import { Sftp } from '../linux-sessions/sftp.js';
 import { fakeSftp } from '../linux-sessions/testing.js';
-import { FilesService } from './files.service.js';
+import { FilesService, mediaRange, previewMediaType } from './files.service.js';
 
 const ACTOR = { user: { id: 'u1', username: 'owner' }, ip: '127.0.0.1' } as never;
 
@@ -327,6 +327,97 @@ describe('FilesService previews', () => {
     writeFileSync(join(dir, 'shadow'), 'root:*:19000:0:99999:7:::\n');
     expect((await files.readText('s1', join(dir, 'shadow'), true)).text).toContain('root:*');
     expect(sftpAsked).toEqual([true, true]);
+  });
+
+  it.each([
+    ['an MP4', Buffer.from('\0\0\0\x18ftypisom\0\0\x02\0', 'latin1'), 'video/mp4'],
+    ['an M4A', Buffer.from('\0\0\0\x20ftypM4A \0\0\0\0', 'latin1'), 'audio/mp4'],
+    ['a MOV', Buffer.from('\0\0\0\x14ftypqt  \0\0\0\0', 'latin1'), 'video/quicktime'],
+    ['a WebM', Buffer.from('\x1a\x45\xdf\xa3\x9f\x42\x82\x84webm', 'latin1'), 'video/webm'],
+    [
+      'an MKV',
+      Buffer.from('\x1a\x45\xdf\xa3\xa3\x42\x82\x88matroska', 'latin1'),
+      'video/x-matroska',
+    ],
+    ['an Ogg', Buffer.from('OggS\0\x02\0\0\0\0\0\0\x01OpusHead', 'latin1'), 'audio/ogg'],
+    ['an Ogg video', Buffer.from('OggS\0\x02\0\0\0\0\0\0\x80theora', 'latin1'), 'video/ogg'],
+    ['an MP3 with tags', Buffer.from('ID3\x04\0\0\0\0\0\0', 'latin1'), 'audio/mpeg'],
+    ['an MP3 without', Buffer.from([0xff, 0xfb, 0x90, 0x64]), 'audio/mpeg'],
+    ['an AAC', Buffer.from([0xff, 0xf1, 0x50, 0x80]), 'audio/aac'],
+    ['a WAV', Buffer.from('RIFF\x24\0\0\0WAVEfmt ', 'latin1'), 'audio/wav'],
+    ['a FLAC', Buffer.from('fLaC\0\0\0\x22', 'latin1'), 'audio/flac'],
+  ])('%s is known by its bytes', (_name, head, type) => {
+    expect(previewMediaType(head)).toBe(type);
+  });
+
+  it('not audio or video by its bytes: none', () => {
+    for (const head of [
+      Buffer.from('<html><script>alert(1)</script></html>'),
+      Buffer.from('RIFF\x10\0\0\0WEBPVP8 ', 'latin1'),
+      Buffer.from([0xff, 0xe8, 0, 0]), // a reserved MPEG version
+      Buffer.from([0xff, 0xd8, 0xff, 0xe0]), // a JPEG: no frame sync
+      Buffer.from('ftyp'),
+      Buffer.alloc(0),
+    ]) {
+      expect(previewMediaType(head)).toBeNull();
+    }
+  });
+
+  it('the range: one is sent, several or none mean the whole file, outside is refused', () => {
+    const ranges = (type: string, ...list: { start: number; end: number }[]) =>
+      Object.assign(list, { type });
+    expect(mediaRange(ranges('bytes', { start: 10, end: 19 }))).toEqual({ start: 10, end: 19 });
+    expect(mediaRange(ranges('bytes', { start: 0, end: 1 }, { start: 5, end: 9 }))).toBeNull();
+    expect(mediaRange(ranges('items', { start: 0, end: 1 }))).toBeNull();
+    expect(mediaRange(undefined)).toBeNull();
+    expect(mediaRange(-2)).toBeNull();
+    expect(mediaRange(-1)).toBe('unsatisfiable');
+  });
+
+  it('media: its type and size, then exactly the bytes of each range', async () => {
+    const content = Buffer.concat([
+      Buffer.from('\0\0\0\x18ftypisom', 'latin1'),
+      Buffer.from(Array.from({ length: 300_000 }, (_, i) => i % 251)),
+    ]);
+    writeFileSync(join(dir, 'clip.mp4'), content);
+    const media = await files.previewMedia('s1', join(dir, 'clip.mp4'));
+    expect(media).toMatchObject({ type: 'video/mp4', size: content.length });
+    expect((await collect(await media.read(null))).equals(content)).toBe(true);
+    const part = await collect(await media.read({ start: 150_000, end: 150_099 }));
+    expect(part.equals(content.subarray(150_000, 150_100))).toBe(true);
+    expect(usedRoot).not.toHaveBeenCalled();
+  });
+
+  it('media: a page, a folder or a missing file is refused', async () => {
+    writeFileSync(join(dir, 'page.mp4'), '<html><script>alert(1)</script></html>');
+    await expect(files.previewMedia('s1', join(dir, 'page.mp4'))).rejects.toMatchObject({
+      response: { code: 'not_previewable' },
+    });
+    await expect(files.previewMedia('s1', dir)).rejects.toMatchObject({
+      response: { code: 'wrong_type' },
+    });
+    await expect(files.previewMedia('s1', join(dir, 'gone.mp4'))).rejects.toMatchObject({
+      response: { code: 'file_not_found' },
+    });
+  });
+
+  it('media: a range given up before it starts closes the file all the same', async () => {
+    writeFileSync(join(dir, 'a.flac'), Buffer.from('fLaC\0\0\0\x22', 'latin1'));
+    const media = await files.previewMedia('s1', join(dir, 'a.flac'));
+    const source = new PassThrough();
+    vi.spyOn(Sftp.prototype, 'readStream').mockResolvedValue(source);
+    const stream = await media.read({ start: 0, end: 3 });
+    stream.destroy();
+    await vi.waitFor(() => expect(source.destroyed).toBe(true));
+    vi.restoreAllMocks();
+  });
+
+  it('media as root: root’s SFTP, and the bytes sent count as use of sudo', async () => {
+    writeFileSync(join(dir, 'a.mp3'), Buffer.concat([Buffer.from('ID3'), Buffer.alloc(200_000)]));
+    const media = await files.previewMedia('s1', join(dir, 'a.mp3'), true);
+    await collect(await media.read({ start: 0, end: 99_999 }));
+    expect(sftpAsked).toEqual([true]);
+    expect(usedRoot).toHaveBeenCalled();
   });
 
   it('text: the whole file when small, its size', async () => {

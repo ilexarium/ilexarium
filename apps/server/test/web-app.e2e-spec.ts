@@ -83,7 +83,7 @@ describe('web app (e2e)', () => {
   it('sends the security headers with the page, its files and the API', async () => {
     const policy =
       "default-src 'self';script-src 'self';style-src 'self' 'unsafe-inline';" +
-      "img-src 'self' data: blob:;font-src 'self';connect-src 'self';object-src 'none';" +
+      "img-src 'self' data: blob:;media-src 'self';font-src 'self';connect-src 'self';object-src 'none';" +
       "base-uri 'self';form-action 'self';frame-ancestors 'none'";
     for (const path of ['/', '/backups', '/main-ABCDEFGH.js', '/api/health']) {
       const res = await request(origin).get(path);
