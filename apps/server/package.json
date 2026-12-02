@@ -71,6 +71,6 @@
     "vite-tsconfig-paths": "^5.1.4",
     "vitest": "^4.1.12",
     "yaml": "^2.9.0",
-    "yauzl": "3.2.0"
+    "yauzl": "3.2.1"
   }
 }
