@@ -12,11 +12,13 @@ const OUT = new URL('../../brand/', import.meta.url).pathname;
 mkdirSync(OUT, { recursive: true });
 
 const COLOR = {
-  primary: '#3a6a45', // Sage, light
-  primaryDark: '#9ccca4', // Sage, dark
+  primary: '#845a0f', // Honey, light
+  primaryDark: '#d9b56f', // Honey, dark
   text: '#181818',
   textDark: '#ebebeb',
-  onPrimary: '#f7f7f7',
+  // Tiles (app icon, avatars): the bright honey with a near-black mark; the deep honey looked muddy as a fill.
+  tile: '#d9b56f',
+  onTile: '#1e1e1e',
 };
 
 // On the 64 grid: a terminal screen with its top corner cut, a prompt cut out of it, on two server
@@ -67,14 +69,14 @@ const lockup = (markFill, textFill, title) =>
   );
 
 // The app icon: the mark in white on a sage tile.
-const tile = (rx = 15) => `<rect width="64" height="64" rx="${rx}" fill="${COLOR.primary}"/>`;
+const tile = (rx = 15) => `<rect width="64" height="64" rx="${rx}" fill="${COLOR.tile}"/>`;
 const centred = (scale) =>
   `translate(${(32 - 32 * scale).toFixed(2)} ${(32 - 34 * scale).toFixed(2)}) scale(${scale})`;
-const appIcon = tile() + `<g transform="${centred(0.8)}">${markPath(COLOR.onPrimary)}</g>`;
+const appIcon = tile() + `<g transform="${centred(0.8)}">${markPath(COLOR.onTile)}</g>`;
 // Maskable (Android): a full square; the mark stays inside the central safe zone (80 %).
-const maskable = `<rect width="64" height="64" fill="${COLOR.primary}"/><g transform="${centred(0.68)}">${markPath(COLOR.onPrimary)}</g>`;
+const maskable = `<rect width="64" height="64" fill="${COLOR.tile}"/><g transform="${centred(0.68)}">${markPath(COLOR.onTile)}</g>`;
 // GitHub's profile picture: a full square too — sites round the corners themselves, and a tile's own transparent corners show through theirs.
-const avatar = `<rect width="64" height="64" fill="${COLOR.primary}"/><g transform="${centred(0.72)}">${markPath(COLOR.onPrimary)}</g>`;
+const avatar = `<rect width="64" height="64" fill="${COLOR.tile}"/><g transform="${centred(0.72)}">${markPath(COLOR.onTile)}</g>`;
 // Light sage where the browser is dark, so the mark stays visible on a dark tab bar.
 const favicon = `<style>path{fill:${COLOR.primary}}@media (prefers-color-scheme:dark){path{fill:${COLOR.primaryDark}}}</style><path fill-rule="evenodd" d="${SMALL_D}"/>`;
 

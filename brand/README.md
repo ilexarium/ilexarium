@@ -25,7 +25,7 @@ The code is free software under the GNU GPL (`LICENSE`); the name "Ilexarium" an
 
 ## Using the logo
 
-- **Colours:** sage `#3a6a45` on light, light sage `#9ccca4` on dark; the wordmark `#181818` on light, `#ebebeb` on dark. Don't recolour it otherwise.
+- **Colours:** deep honey `#845a0f` on light, honey `#d9b56f` on dark (app icons and avatars: a honey `#d9b56f` tile with a `#1e1e1e` mark); the wordmark `#181818` on light, `#ebebeb` on dark. Don't recolour it otherwise.
 - **Space around it:** at least the height of one server unit on every side.
 - **Smallest sizes:** the full logo from 80 px wide; below that use the mark alone; below 24 px use the favicon.
 - **Don't** stretch it, rotate it, add effects or gradients, or put it on busy backgrounds.
