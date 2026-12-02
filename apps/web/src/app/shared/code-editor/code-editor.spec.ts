@@ -10,8 +10,8 @@ import { editorView, typeText } from './testing';
     <p id="file-hint">Esc, then Tab</p>
     <ilex-code-editor
       id="file"
-      language="yaml"
-      labelledBy="file-label"
+      [language]="language()"
+      [labelledBy]="label()"
       describedBy="file-hint"
       [value]="value()"
       [disabled]="disabled()"
@@ -21,6 +21,8 @@ import { editorView, typeText } from './testing';
 class Host {
   readonly value = signal('services:\n  web:\n    image: nginx:1.27\n');
   readonly disabled = signal(false);
+  readonly language = signal<'yaml' | 'plain'>('yaml');
+  readonly label = signal('file-label');
   readonly changes: string[] = [];
 }
 
@@ -73,6 +75,26 @@ describe('CodeEditor', () => {
     host.value.set('edited\n');
     await fixture.whenStable();
     expect(undo(view())).toBe(true);
+  });
+
+  it('replaced while focused: the cursor and focus stay', async () => {
+    const { fixture, host, view } = await render();
+    view().focus();
+    view().dispatch({ selection: { anchor: 10 } });
+    host.value.set('services:\n  app:\n    image: nginx:1.27\n');
+    await fixture.whenStable();
+    expect(view().state.selection.main.head).toBe(10);
+    expect(view().hasFocus).toBe(true);
+  });
+
+  it('follows a new language and label', async () => {
+    const { fixture, el, host } = await render();
+    expect(el.querySelectorAll('.cm-line span').length).toBeGreaterThan(0);
+    host.language.set('plain');
+    host.label.set('other-label');
+    await fixture.whenStable();
+    expect(el.querySelectorAll('.cm-line span').length).toBe(0);
+    expect(el.querySelector('.cm-content')!.getAttribute('aria-labelledby')).toBe('other-label');
   });
 
   it('disabled: read-only and dimmed, and editable again after', async () => {

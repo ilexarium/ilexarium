@@ -26,9 +26,9 @@ import { CODE_EDITOR_HIGHLIGHT, CODE_EDITOR_THEME } from './code-editor.constant
 import type { CodeLanguage } from './code-editor.model';
 
 /**
- * A text file in CodeMirror. A new `value` from outside (loaded, discarded, changed by a form)
+ * A text file in CodeMirror. Text replaced from outside (loaded, discarded, changed by a form)
  * starts the editor afresh — without emitting `changed`, and with an empty undo history, so undo
- * never brings back text that was discarded.
+ * never brings back text that was replaced. The cursor and focus stay where they were.
  */
 @Component({
   selector: 'ilex-code-editor',
@@ -59,14 +59,33 @@ export class CodeEditor {
     });
     effect(() => {
       const value = this.value();
-      const view = this.view;
-      if (view && value !== view.state.doc.toString()) view.setState(this.createState(value));
+      if (this.view && value !== this.view.state.doc.toString()) this.restart(value);
+    });
+    effect(() => {
+      this.language();
+      this.labelledBy();
+      this.describedBy();
+      this.rows();
+      if (this.view) this.restart(this.view.state.doc.toString());
     });
     effect(() => {
       const disabled = this.disabled();
       this.view?.dispatch({ effects: this.editable.reconfigure(editableWhen(!disabled)) });
     });
     inject(DestroyRef).onDestroy(() => this.view?.destroy());
+  }
+
+  focus(): void {
+    this.view?.focus();
+  }
+
+  private restart(doc: string): void {
+    const view = this.view!;
+    const focused = view.hasFocus;
+    const head = view.state.selection.main.head;
+    view.setState(this.createState(doc));
+    view.dispatch({ selection: { anchor: Math.min(head, doc.length) } });
+    if (focused) view.focus();
   }
 
   private createState(doc: string): EditorState {

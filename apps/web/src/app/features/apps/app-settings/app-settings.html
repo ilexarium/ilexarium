@@ -29,8 +29,11 @@
     </summary>
     <div class="mt-4 grid gap-3">
       <p class="text-sm text-muted-foreground">{{ 'apps.editor.text' | translate }}</p>
-      <span hlmLabel id="compose-file-label" dir="ltr">compose.yml</span>
+      <span hlmLabel id="compose-file-label" dir="ltr" (click)="composeEditor.focus()"
+        >compose.yml</span
+      >
       <ilex-code-editor
+        #composeEditor
         id="compose-file"
         language="yaml"
         labelledBy="compose-file-label"
@@ -40,8 +43,9 @@
         [disabled]="disabled()"
         (changed)="composeChanged.emit($event)"
       />
-      <span hlmLabel id="env-file-label" dir="ltr">.env</span>
+      <span hlmLabel id="env-file-label" dir="ltr" (click)="envEditor.focus()">.env</span>
       <ilex-code-editor
+        #envEditor
         id="env-file"
         labelledBy="env-file-label"
         describedBy="editor-tab-hint"

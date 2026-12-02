@@ -19,9 +19,19 @@ export const CODE_EDITOR_THEME = EditorView.theme({
     border: 'none',
     borderInlineEnd: '1px solid var(--border)',
   },
-  '.cm-lineNumbers .cm-gutterElement': { padding: '0 0.5rem 0 0.75rem' },
-  '.cm-activeLine': { backgroundColor: 'color-mix(in oklch, var(--muted) 55%, transparent)' },
-  '.cm-activeLineGutter': { backgroundColor: 'var(--accent)', color: 'var(--accent-foreground)' },
+  '.cm-lineNumbers .cm-gutterElement': {
+    paddingInlineStart: '0.75rem',
+    paddingInlineEnd: '0.5rem',
+  },
+  '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: 'transparent' },
+  '&.cm-focused .cm-activeLine': {
+    backgroundColor: 'color-mix(in oklch, var(--muted) 55%, transparent)',
+  },
+  '&.cm-focused .cm-activeLineGutter': {
+    backgroundColor: 'var(--accent)',
+    color: 'var(--accent-foreground)',
+  },
+  // CodeMirror draws the cursor as a left border; the editor is always left to right.
   '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--foreground)' },
   '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection':
     { backgroundColor: 'color-mix(in oklch, var(--primary) 28%, transparent)' },
