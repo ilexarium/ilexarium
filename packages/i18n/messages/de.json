@@ -1745,7 +1745,8 @@
     },
     "editor": {
       "title": "Dateien (compose.yml, .env)",
-      "text": "Die Dateien, wie sie geschrieben werden. Docker prüft sie, bevor etwas startet."
+      "text": "Die Dateien, wie sie geschrieben werden. Docker prüft sie, bevor etwas startet.",
+      "tabHint": "Im Editor rückt Tab ein. Um mit der Tastatur weiterzugehen, erst Esc, dann Tab drücken."
     },
     "backup": {
       "title": "Sicherung",

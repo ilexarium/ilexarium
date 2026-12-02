@@ -1745,7 +1745,8 @@
     },
     "editor": {
       "title": "Files (compose.yml, .env)",
-      "text": "The files as they will be written. Docker checks them before anything starts."
+      "text": "The files as they will be written. Docker checks them before anything starts.",
+      "tabHint": "In the editor, Tab indents. To move on with the keyboard, press Esc, then Tab."
     },
     "backup": {
       "title": "Backup",

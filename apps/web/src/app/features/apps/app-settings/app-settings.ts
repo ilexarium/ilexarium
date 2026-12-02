@@ -3,14 +3,14 @@ import type { AppField } from '@ilex/shared';
 import { TranslatePipe } from '@ngx-translate/core';
 import { HlmLabel } from '@ui/label';
 import { HlmSkeleton } from '@ui/skeleton';
-import { HlmTextarea } from '@ui/textarea';
+import { CodeEditor } from '../../../shared/code-editor/code-editor';
 import { AppFields } from '../app-fields/app-fields';
 import type { FieldChange } from '../apps.model';
 
 /** The files are folded when there's a form: an app without a template has only its files. */
 @Component({
   selector: 'ilex-app-settings',
-  imports: [AppFields, HlmLabel, HlmSkeleton, HlmTextarea, TranslatePipe],
+  imports: [AppFields, CodeEditor, HlmLabel, HlmSkeleton, TranslatePipe],
   host: { class: 'grid gap-6' },
   templateUrl: './app-settings.html',
 })
@@ -31,8 +31,4 @@ export class AppSettings {
     const fields = this.fields();
     return this.templateId() !== null && (fields === null || fields.length > 0);
   });
-
-  protected text(event: Event): string {
-    return (event.target as HTMLTextAreaElement).value;
-  }
 }

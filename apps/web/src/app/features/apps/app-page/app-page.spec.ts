@@ -15,6 +15,7 @@ import { MonitoringStore } from '../../../core/monitoring/monitoring-store';
 import { RealtimeService } from '../../../core/realtime/realtime-service';
 import { fakeSockets } from '../../../core/realtime/testing';
 import { APP_ICON_ENCODER } from '../app-icon-dialog/app-icon-encoder';
+import { editorView, typeText } from '../../../shared/code-editor/testing';
 import { AppPage } from './app-page';
 
 @Component({ template: '' })
@@ -275,9 +276,7 @@ describe('AppPage', () => {
     const { visit, settle } = await setup();
     const el = await visit('/apps/music?tab=settings');
     expect(el.querySelector('[data-save-bar]')).toBeNull();
-    const env = el.querySelector<HTMLTextAreaElement>('#env-file')!;
-    env.value = 'VERSION=1.28\n';
-    env.dispatchEvent(new Event('input'));
+    typeText(editorView(el, '#env-file'), 'VERSION=1.28\n');
     await settle();
     const bar = el.querySelector<HTMLElement>('[data-save-bar]')!;
     expect(bar.className).toContain('sticky bottom-0');

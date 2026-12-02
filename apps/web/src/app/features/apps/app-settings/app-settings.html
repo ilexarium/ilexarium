@@ -29,30 +29,29 @@
     </summary>
     <div class="mt-4 grid gap-3">
       <p class="text-sm text-muted-foreground">{{ 'apps.editor.text' | translate }}</p>
-      <label hlmLabel for="compose-file" dir="ltr">compose.yml</label>
-      <textarea
-        hlmTextarea
+      <span hlmLabel id="compose-file-label" dir="ltr">compose.yml</span>
+      <ilex-code-editor
         id="compose-file"
-        rows="16"
-        dir="ltr"
-        spellcheck="false"
-        class="font-mono text-xs"
+        language="yaml"
+        labelledBy="compose-file-label"
+        describedBy="editor-tab-hint"
+        [rows]="16"
         [value]="compose()"
         [disabled]="disabled()"
-        (input)="composeChanged.emit(text($event))"
-      ></textarea>
-      <label hlmLabel for="env-file" dir="ltr">.env</label>
-      <textarea
-        hlmTextarea
+        (changed)="composeChanged.emit($event)"
+      />
+      <span hlmLabel id="env-file-label" dir="ltr">.env</span>
+      <ilex-code-editor
         id="env-file"
-        rows="8"
-        dir="ltr"
-        spellcheck="false"
-        class="font-mono text-xs"
+        labelledBy="env-file-label"
+        describedBy="editor-tab-hint"
         [value]="env()"
         [disabled]="disabled()"
-        (input)="envChanged.emit(text($event))"
-      ></textarea>
+        (changed)="envChanged.emit($event)"
+      />
+      <p id="editor-tab-hint" class="text-xs text-muted-foreground">
+        {{ 'apps.editor.tabHint' | translate }}
+      </p>
     </div>
   </details>
 </section>
