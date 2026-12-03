@@ -43,14 +43,14 @@
   --destructive: oklch(0.52 0.2 27);
   --destructive-muted: oklch(0.955 0.035 27);
   /* Healthy is emerald, never the honey of links; warnings are orange, apart from the honey too. */
-  --success: oklch(0.45 0.11 165);
-  --success-muted: oklch(0.955 0.04 165);
+  --success: oklch(0.42 0.12 150);
+  --success-muted: oklch(0.955 0.045 150);
   --warning: oklch(0.5 0.13 50);
   --warning-muted: oklch(0.955 0.04 55);
   --info: oklch(0.47 0.08 195);
   --info-muted: oklch(0.955 0.03 195);
   /* Status lights (the dashboard's rack): brighter than the status text colours, always with words. */
-  --light-ok: oklch(0.64 0.14 165);
+  --light-ok: oklch(0.62 0.16 150);
   --light-warn: oklch(0.66 0.15 52);
   --light-fail: oklch(0.6 0.21 27);
   --border: oklch(0.905 0 0);
@@ -86,13 +86,13 @@
   --accent-foreground: oklch(0.85 0.075 78);
   --destructive: oklch(0.72 0.16 25);
   --destructive-muted: oklch(0.33 0.06 25);
-  --success: oklch(0.84 0.13 165);
-  --success-muted: oklch(0.36 0.055 165);
+  --success: oklch(0.84 0.13 150);
+  --success-muted: oklch(0.36 0.055 150);
   --warning: oklch(0.82 0.1 52);
   --warning-muted: oklch(0.37 0.05 55);
   --info: oklch(0.82 0.07 195);
   --info-muted: oklch(0.36 0.04 195);
-  --light-ok: oklch(0.76 0.15 165);
+  --light-ok: oklch(0.76 0.16 150);
   --light-warn: oklch(0.78 0.13 55);
   --light-fail: oklch(0.72 0.17 25);
   --border: oklch(0.33 0 0);
