@@ -32,7 +32,7 @@ import type { CodeLanguage } from './code-editor.model';
  */
 @Component({
   selector: 'ilex-code-editor',
-  host: { class: 'block' },
+  host: { class: 'block min-w-0' },
   templateUrl: './code-editor.html',
 })
 export class CodeEditor {
