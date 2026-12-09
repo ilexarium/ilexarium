@@ -32,7 +32,9 @@ import type { CodeLanguage } from './code-editor.model';
  */
 @Component({
   selector: 'ilex-code-editor',
-  host: { class: 'block' },
+  // min-w-0: in a grid or flex parent the editor would otherwise be at least as wide as its
+  // longest line, widening the page; this way long lines scroll inside the editor.
+  host: { class: 'block min-w-0' },
   templateUrl: './code-editor.html',
 })
 export class CodeEditor {
