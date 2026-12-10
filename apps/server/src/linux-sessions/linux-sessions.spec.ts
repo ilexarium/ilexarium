@@ -29,6 +29,7 @@ let closedHelpers = 0;
 
 class FakeClient extends EventEmitter {
   ended = false;
+  noDelay = false;
   options: Record<string, unknown> = {};
   triedMethods: unknown[] = [];
   connect(options: Record<string, unknown>) {
@@ -102,6 +103,9 @@ class FakeClient extends EventEmitter {
         helperMode === 'refuses' ? { 'ilex-helper': 1, error: 'setup' } : { 'ilex-helper': 1 };
       channel.emit('data', Buffer.from(`${JSON.stringify(ready)}\n`));
     });
+  }
+  setNoDelay(noDelay: boolean) {
+    this.noDelay = noDelay;
   }
   end() {
     this.ended = true;
@@ -200,6 +204,7 @@ describe('LinuxSessions', () => {
       password: 'pw',
     });
     expect(sessions.current('s1')).toEqual(SESSION);
+    expect(clients[0].noDelay).toBe(true); // no Nagle stall on each SFTP read
     await signIn();
     expect(clients[0].ended).toBe(true); // replaced
     expect(sessions.current('other')).toBeNull();
