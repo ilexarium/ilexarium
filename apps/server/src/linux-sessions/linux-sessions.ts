@@ -517,7 +517,12 @@ export class LinuxSessions implements OnModuleInit, OnModuleDestroy {
       let passwordLoginsOff = false;
       let attempt = 0;
       client
-        .on('ready', () => ok(client))
+        .on('ready', () => {
+          // Without it, Nagle holds each SFTP answer's last piece for the delayed ACK (~40 ms):
+          // ssh2 reads one piece at a time, so downloads crawled at ~1.5 MB/s.
+          client.setNoDelay(true);
+          ok(client);
+        })
         .on('error', (error: Error & { level?: string }) => {
           if (error.level === 'client-authentication') {
             const code = passwordLoginsOff
