@@ -356,6 +356,73 @@ describe('ilex-disk', () => {
       expect(calls().at(-1)).toEqual(['daemon-reload']);
     });
 
+    describe('a disk unplugged without unmounting, plugged in again', () => {
+      const unit = () => join(dir, 'units', 'mnt-usb.mount');
+
+      /** As systemd leaves it: unmounted, the unit still there and enabled. */
+      async function unplug() {
+        expect((await mount(EXT4, 'usb')).code).toBe(0);
+        writeFileSync(
+          join(host, 'proc/self/mountinfo'),
+          mountinfo().replace(/^.* \/mnt\/usb .*\n/m, ''),
+        );
+        expect(mountedAt('/mnt/usb')).toBe(false);
+        rmSync(join(dir, 'systemctl-calls.jsonl'));
+      }
+
+      it('is mounted again with the unit it has — the backup disk too', async () => {
+        await unplug();
+        writeFileSync(join(dir, 'backup.json'), JSON.stringify({ destination: '/mnt/usb' }));
+        // An option of the person's (or of another version) stays.
+        const content = readFileSync(unit(), 'utf8').replace('noatime', 'relatime');
+        writeFileSync(unit(), content);
+        const run = await mount(EXT4, 'usb');
+        expect(run.code).toBe(0);
+        expect(run.result).toEqual({ mountPoint: '/mnt/usb' });
+        expect(mountedAt('/mnt/usb')).toBe(true);
+        expect(readFileSync(unit(), 'utf8')).toBe(content);
+        expect(calls()).toEqual([['daemon-reload'], ['enable', '--now', 'mnt-usb.mount']]);
+      });
+
+      it('is mounted again when its folder is gone', async () => {
+        await unplug();
+        rmSync(folderOf('usb'), { recursive: true });
+        expect((await mount(EXT4, 'usb')).code).toBe(0);
+        expect(statSync(folderOf('usb')).mode & 0o777).toBe(0o755);
+      });
+
+      it('keeps its unit, enabled, when mounting it again fails', async () => {
+        await unplug();
+        rmSync(folderOf('usb'), { recursive: true });
+        const content = readFileSync(unit(), 'utf8');
+        writeFileSync(join(dir, 'fail-enable'), '');
+        expectRefused(await mount(EXT4, 'usb'), 'mount_failed');
+        expect(readFileSync(unit(), 'utf8')).toBe(content);
+        expect(calls().some(([action]) => action === 'disable')).toBe(false);
+        expect(existsSync(folderOf('usb'))).toBe(false);
+        rmSync(join(dir, 'fail-enable'));
+        expect((await mount(EXT4, 'usb')).code).toBe(0);
+      });
+
+      it('refuses another disk at its folder, and a unit that is not exactly its own', async () => {
+        await unplug();
+        const content = readFileSync(unit(), 'utf8');
+        expectRefused(await mount(BTRFS, 'usb'), 'mount_point_in_use');
+        for (const changed of [
+          content.replace('# Managed by ilex (ilex-disk).\n', ''),
+          content.replace('Type=ext4', 'Type=xfs'),
+          content.replace('Where=/mnt/usb', 'Where=/mnt/other'),
+          content.replace('[Install]', `What=/dev/disk/by-uuid/${BTRFS}\n[Install]`),
+        ]) {
+          expect(changed).not.toBe(content);
+          writeFileSync(unit(), changed);
+          expectRefused(await mount(EXT4, 'usb'), 'mount_point_in_use');
+          expect(readFileSync(unit(), 'utf8')).toBe(changed);
+        }
+        expect(calls()).toEqual([]);
+      });
+    });
+
     it('waits for nobody: refused while another operation holds the lock', async () => {
       mkdirSync(join(dir, 'units'), { recursive: true });
       writeFileSync(`${join(dir, 'units')}.lock`, String(process.pid));

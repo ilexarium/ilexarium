@@ -89,3 +89,19 @@ export function isOurs(path: string): boolean {
     return false;
   }
 }
+
+/** Whether the unit file is ours and mounts this very disk there: its disk was unplugged, or stopped. */
+export function isUnitOf(path: string, uuid: string, fsType: string, where: string): boolean {
+  if (!isOurs(path)) return false;
+  const lines = readFileSync(path, 'utf8').split('\n');
+  // Each set exactly once: systemd would take the last one.
+  const isSetTo = (key: string, value: string) => {
+    const set = lines.filter((line) => line.trimStart().startsWith(key));
+    return set.length === 1 && set[0] === `${key}=${value}`;
+  };
+  return (
+    isSetTo('What', `/dev/disk/by-uuid/${uuid}`) &&
+    isSetTo('Where', where) &&
+    isSetTo('Type', fsType)
+  );
+}

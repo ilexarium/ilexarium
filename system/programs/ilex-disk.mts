@@ -2,7 +2,8 @@
 // ilex-disk — runs as root, through sudo (the app).
 //
 //   ilex-disk mount     {"uuid", "name"} on stdin → mounts the disk at /mnt/<name>, kept after
-//                          a restart (its own systemd unit, mnt-<name>.mount — not /etc/fstab)
+//                          a restart (its own systemd unit, mnt-<name>.mount — not /etc/fstab);
+//                          a disk plugged in again is mounted with the unit it already has
 //   ilex-disk unmount   {"name"} on stdin → unmounts a disk this program mounted; removes its
 //                          unit, and its folder if empty
 //

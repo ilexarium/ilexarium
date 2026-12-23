@@ -29,7 +29,15 @@ import {
 import { pretendMount, pretendUnmount } from './development.mts';
 import type { Config, Paths } from './model.mts';
 import { systemctl } from './programs.mts';
-import { FILESYSTEMS, SYSTEM_FOLDERS, isOurs, unitContent, unitName, unitPath } from './units.mts';
+import {
+  FILESYSTEMS,
+  SYSTEM_FOLDERS,
+  isOurs,
+  isUnitOf,
+  unitContent,
+  unitName,
+  unitPath,
+} from './units.mts';
 import { parseInput } from '../lib/input.mts';
 import { tryLock } from '../lib/lock.mts';
 import { Refusal, emit, oneLine } from '../lib/output.mts';
@@ -104,7 +112,9 @@ export async function mount(config: Config, paths: Paths, input: string): Promis
     const folder = folderOf(paths, where);
     checkMountPoint(paths, where, folder);
     const unit = unitPath(paths, where);
-    if (existsSync(unit)) {
+    // A disk unplugged without unmounting keeps its unit: plugged in again, it's mounted with it.
+    const remount = isUnitOf(unit, uuid, fsType, where);
+    if (!remount && existsSync(unit)) {
       throw new Refusal('mount_point_in_use', `${unitName(where)} exists`, 2, 'mountPoint');
     }
 
@@ -114,21 +124,23 @@ export async function mount(config: Config, paths: Paths, input: string): Promis
     // Explicit modes (the umask is 077): the folder is everyone's to enter, and the app reads
     // the unit to list the disks it manages.
     chmodSync(folder, 0o755);
-    mkdirSync(paths.unitDir, { recursive: true });
-    const temporary = `${unit}.${process.pid}.tmp`;
-    writeFileSync(temporary, unitContent(uuid, fsType, where));
-    chmodSync(temporary, 0o644);
-    renameSync(temporary, unit);
+    if (!remount) writeUnit(paths, unit, unitContent(uuid, fsType, where));
     try {
       await start(config, paths, where, { device, number, fsType });
       // "Make the top folder mine": the disk's own top folder, nothing inside it.
       if (owner && isRoot) chownSync(folder, owner.uid, owner.gid);
     } catch (error) {
       // Undone: nothing of the attempt stays (the next try starts clean).
-      await stop(config, paths, where).catch(() => undefined);
-      rmSync(unit, { force: true });
-      if (config.disk.systemctlBin) {
-        await systemctl(config.disk.systemctlBin, ['daemon-reload']).catch(() => undefined);
+      if (remount) {
+        // The unit was there before: it stays, enabled, or the disk wouldn't come back after a
+        // restart.
+        await stopOnly(config, paths, where).catch(() => undefined);
+      } else {
+        await stop(config, paths, where).catch(() => undefined);
+        rmSync(unit, { force: true });
+        if (config.disk.systemctlBin) {
+          await systemctl(config.disk.systemctlBin, ['daemon-reload']).catch(() => undefined);
+        }
       }
       if (created) removeEmptyFolder(folder);
       throw error;
@@ -233,6 +245,14 @@ function checkMountPoint(paths: Paths, where: string, folder: string): void {
   }
 }
 
+function writeUnit(paths: Paths, unit: string, content: string): void {
+  mkdirSync(paths.unitDir, { recursive: true });
+  const temporary = `${unit}.${process.pid}.tmp`;
+  writeFileSync(temporary, content);
+  chmodSync(temporary, 0o644);
+  renameSync(temporary, unit);
+}
+
 async function start(
   config: Config,
   paths: Paths,
@@ -252,6 +272,13 @@ async function start(
   if (!readMounts(paths).some((m) => m.point === where)) {
     throw new Refusal('mount_failed', 'the disk is not mounted after starting its unit', 5);
   }
+}
+
+/** Unmounts without disabling the unit. */
+async function stopOnly(config: Config, paths: Paths, where: string): Promise<void> {
+  const bin = config.disk.systemctlBin;
+  if (!bin) return pretendUnmount(paths, where);
+  await systemctl(bin, ['stop', unitName(where)]);
 }
 
 async function stop(config: Config, paths: Paths, where: string): Promise<void> {
