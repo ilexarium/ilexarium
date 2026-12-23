@@ -173,6 +173,21 @@ describe('disks (e2e)', () => {
     ]);
   });
 
+  it('mounts a disk again at its folder after it was unplugged without unmounting', async () => {
+    await api().post('/disks/mount', mount(PHOTOS, 'photos')).expect(200);
+    // As systemd leaves it: unmounted, its unit still there.
+    const mountinfo = join(host, 'proc/self/mountinfo');
+    writeFileSync(
+      mountinfo,
+      readFileSync(mountinfo, 'utf8').replace(/^.* \/mnt\/photos .*\n/m, ''),
+    );
+    expect(await partition('sdx1')).toMatchObject({ state: 'available', managed: true });
+
+    await api().post('/disks/mount', mount(PHOTOS, 'photos')).expect(200);
+    expect(await partition('sdx1')).toMatchObject({ state: 'mounted', mountPoint: '/mnt/photos' });
+    await api().post('/disks/unmount', { mountPoint: '/mnt/photos' }).expect(204);
+  });
+
   it('refuses the system disk, other filesystems, a disk in use and a bad request', async () => {
     const system = await api().post('/disks/mount', mount(ROOT, 'root')).expect(422);
     expect(system.body.code).toBe('system_disk');
